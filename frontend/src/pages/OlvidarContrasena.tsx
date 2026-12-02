@@ -18,7 +18,8 @@ export default function OlvidarContrasena() {
       console.error("Error en recuperar contrasena:", error);
       setStatus("error");
       setErrorMessage(
-        error.response?.data?.detail || 
+        (error.response?.status === 429 && "Ya enviamos varios correos a esta cuenta. Revisa tu bandeja (y spam) o intenta más tarde.") ||
+        error.response?.data?.detail ||
         error.response?.data?.email?.[0] || 
         "Hubo un problema al enviar el correo. Por favor, intenta de nuevo."
       );

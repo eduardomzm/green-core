@@ -17,6 +17,7 @@ from apps.users.views import UserPagination
 from .models import Deposito, Grupo, Material, MetaSistema, MetaAlumno
 from .utils import calculate_streak
 from .permissions import CanCreateDeposito, IsAdmin
+from apps.users.throttles import UnirseGrupoThrottle
 from .serializers import (
                 DepositoSerializer,
                 GrupoSerializer,
@@ -762,6 +763,7 @@ class CancelarMetaAlumnoView(APIView):
         return Response({'mensaje': 'Meta cancelada exitosamente.'})
 class UnirseGrupoView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [UnirseGrupoThrottle]
 
     def post(self, request):
         user = request.user

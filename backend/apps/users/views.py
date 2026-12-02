@@ -23,6 +23,7 @@ from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from .permissions import IsAdminUserRole
 from .validators import validar_username, validar_email
+from .throttles import RegistroIPThrottle
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
@@ -518,7 +519,8 @@ class AlumnoGrupoViewSet(viewsets.ModelViewSet):
 
 class RegistroAlumnoView(APIView):
 
-    permission_classes = [AllowAny] 
+    permission_classes = [AllowAny]
+    throttle_classes = [RegistroIPThrottle]
 
     def post(self, request):
         serializer = RegistroAlumnoSerializer(data=request.data)

@@ -24,9 +24,12 @@ const Login = () => {
 
       login(data.access); // guardar token en contexto
       navigate("/dashboard");
-    } catch (err) {
-      console.error(err);
-      setError("Credenciales incorrectas");
+    } catch (err: any) {
+      if (err?.response?.status === 429) {
+        setError("Demasiados intentos. Espera un minuto antes de volver a intentarlo.");
+      } else {
+        setError("Credenciales incorrectas");
+      }
     }
   };
 

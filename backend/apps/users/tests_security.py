@@ -2,6 +2,7 @@
 Tests de regresión para los huecos de autorización/autenticación corregidos.
 """
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -15,6 +16,7 @@ PASSWORD = "Reciclo-Verde-2026"
 
 class BaseSecurityTest(TestCase):
     def setUp(self):
+        cache.clear()  # Los contadores de throttling viven en la caché.
         self.client = APIClient()
         self.carrera = Carrera.objects.create(nombre="Software", abreviatura="ISC")
         self.admin = User.objects.create_user(
@@ -270,3 +272,36 @@ class SeguidoresTest(BaseSecurityTest):
         r = self.client.get("/api/users/me/siguiendo/")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.data[0]["username"], "alumno1")
+
+
+class ThrottlingTest(BaseSecurityTest):
+    def test_login_se_bloquea_por_cuenta_tras_muchos_intentos(self):
+        for _ in range(10):
+            r = self.client.post("/api/token/", {"username": "alumno1", "password": "mala"}, format="json")
+            self.assertEqual(r.status_code, 401)
+        r = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 429)
+        # Otra cuenta desde la misma IP (mismo plantel) no se ve afectada.
+        r = self.client.post("/api/token/", {"username": "alumno2", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+    def test_login_cuenta_por_username_sin_importar_mayusculas(self):
+        for _ in range(10):
+            self.client.post("/api/token/", {"username": "Alumno1", "password": "mala"}, format="json")
+        r = self.client.post("/api/token/", {"username": "ALUMNO1", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 429)
+
+    def test_reset_de_contrasena_limitado_por_email(self):
+        for _ in range(3):
+            r = self.client.post("/api/password_reset/", {"email": "alumno@t.com"}, format="json")
+            self.assertEqual(r.status_code, 200)
+        r = self.client.post("/api/password_reset/", {"email": "alumno@t.com"}, format="json")
+        self.assertEqual(r.status_code, 429)
+
+    def test_unirse_grupo_limitado_por_usuario(self):
+        self.client.force_authenticate(self.alumno)
+        for _ in range(10):
+            r = self.client.post("/api/unirse-grupo/", {"codigo": "ZZZ999"}, format="json")
+            self.assertEqual(r.status_code, 404)
+        r = self.client.post("/api/unirse-grupo/", {"codigo": "AAA111"}, format="json")
+        self.assertEqual(r.status_code, 429)

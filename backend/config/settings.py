@@ -180,6 +180,20 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    # Límites de intentos (ver apps/users/throttles.py). Los de cuenta son estrictos;
+    # los de IP son holgados porque un plantel entero suele compartir una IP.
+    'DEFAULT_THROTTLE_RATES': {
+        'login_cuenta': '10/min',
+        'login_ip': '120/min',
+        'password_reset_cuenta': '3/hour',
+        'password_reset_ip': '30/hour',
+        'password_reset_confirm': '30/hour',
+        'registro': '60/hour',
+        'unirse_grupo': '10/hour',
+    },
+    # Número de proxies delante de Django (Render agrega 1). Se usa para leer la IP real
+    # del cliente desde X-Forwarded-For sin que el cliente pueda falsificarla.
+    'NUM_PROXIES': int(os.getenv('NUM_PROXIES', '1')),
 }
 
 
