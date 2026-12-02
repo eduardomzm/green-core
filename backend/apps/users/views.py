@@ -578,7 +578,7 @@ class UserViewSet(viewsets.ModelViewSet):
         Todo requiere rol ADMIN, excepto 'list', que también lo puede hacer el
         OPERADOR para buscar alumnos. (El perfil propio vive en MeView: /users/me/.)
         """
-        if self.action == 'list' and self.request.user.role == 'OPERADOR':
+        if self.action == 'list' and getattr(self.request.user, 'role', None) == 'OPERADOR':
             return [IsAuthenticated()]
         return [IsAdminUserRole()]
 

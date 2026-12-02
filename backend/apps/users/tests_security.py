@@ -317,3 +317,11 @@ class ResetPasswordEmailTest(BaseSecurityTest):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("https://staging.greencore.test/restablecer-contrasena?token=", mail.outbox[0].body)
+
+
+class AnonimoTest(TestCase):
+    def test_endpoints_protegidos_responden_401_y_no_500(self):
+        client = APIClient()
+        for url in ("/api/users/", "/api/grupos/", "/api/depositos/", "/api/corte-mensual/", "/api/users/me/"):
+            r = client.get(url)
+            self.assertEqual(r.status_code, 401, url)
