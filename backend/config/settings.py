@@ -174,7 +174,7 @@ AUTH_USER_MODEL = 'users.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.users.authentication.ActiveUserJWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -186,6 +186,8 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    # Bloquea el login y el refresh de cuentas desactivadas por el administrador.
+    'USER_AUTHENTICATION_RULE': 'apps.users.backends.usuario_puede_autenticarse',
 }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -207,9 +209,10 @@ CSRF_TRUSTED_ORIGINS = get_env_list(
     "http://localhost:5173,http://127.0.0.1:5173"
 )
 
+# Un solo backend: ModelBackend como respaldo permitía iniciar sesión por username
+# a cuentas que EmailOrUsernameModelBackend rechaza (p. ej. activo=False).
 AUTHENTICATION_BACKENDS = [
     'apps.users.backends.EmailOrUsernameModelBackend',
-    'django.contrib.auth.backends.ModelBackend',
 ]
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'

@@ -16,6 +16,18 @@ class GrupoSerializer(serializers.ModelSerializer):
             return f"{obj.tutor.first_name} {obj.tutor.primer_apellido}"
         return "Sin tutor"
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # El código de invitación solo lo ven el administrador y el tutor del grupo.
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        puede_ver_codigo = user is not None and user.is_authenticated and (
+            user.role == 'ADMIN' or instance.tutor_id == user.id
+        )
+        if not puede_ver_codigo:
+            data.pop('codigo_invitacion', None)
+        return data
+
 
 class MaterialSerializer(serializers.ModelSerializer):
     class Meta:

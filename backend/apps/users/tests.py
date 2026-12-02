@@ -30,7 +30,7 @@ class UserModuleTest(TestCase):
             'first_name': 'N', 
             'primer_apellido': 'A', 
             'email': 'e1@t.com', 
-            'password': 'p', 
+            'password': 'Reciclo-Verde-2026', 
             'matricula': '12345ABCD123'
         }
         serializer = RegistroAlumnoSerializer(data=data_ok)
