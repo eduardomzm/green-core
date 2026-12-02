@@ -18,7 +18,7 @@ class ReciclajeModuleTest(TestCase):
         self.perfil = AlumnoPerfil.objects.create(usuario=self.student, matricula="54321SWFT123")
         AlumnoGrupo.objects.create(alumno=self.student, grupo=self.grupo, estado='ACTIVO')
         
-        self.material = Material.objects.create(nombre="PET", puntos_por_unidad=10)
+        self.material = Material.objects.create(nombre="PET")
         self.client.force_authenticate(user=self.student)
 
     def test_rankings_with_group_info(self):
@@ -31,7 +31,7 @@ class ReciclajeModuleTest(TestCase):
             operador=self.tutor # Usando tutor como operador para el test
         )
         
-        response = self.client.get('/api/reciclaje/rankings/')
+        response = self.client.get('/api/rankings/')
         self.assertEqual(response.status_code, 200)
         
         # Verificar que el primer resultado en top_alumnos tenga los campos esperados

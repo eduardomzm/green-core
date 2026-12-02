@@ -90,9 +90,15 @@ class DepositoViewSet(viewsets.ModelViewSet):
 
 
 class GrupoViewSet(viewsets.ModelViewSet):
-    queryset = Grupo.objects.all()
+    queryset = Grupo.objects.select_related('carrera', 'tutor').all()
     serializer_class = GrupoSerializer
-    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        # Lectura para cualquier usuario autenticado (filtros de estadísticas, rankings);
+        # crear/editar/borrar grupos es exclusivo del administrador.
+        if self.action in ['list', 'retrieve']:
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsAdmin()]
 
 
 class MaterialViewSet(viewsets.ModelViewSet):
@@ -768,8 +774,15 @@ class UnirseGrupoView(APIView):
         if not grupo:
             return Response({"error": "Código inválido o grupo inexistente."}, status=404)
 
-        # Si el alumno ya tiene una solicitud/afiliación pendiente, reemplazamos el grupo.
-        # Si está ACTIVO en otro grupo, el tutor deberá resolver (por ahora permitimos sobrescritura).
+        # Si el alumno solo tiene una solicitud de ingreso pendiente, puede reemplazarla.
+        # Si ya está ACTIVO (o pidió salir), primero debe completarse la salida aprobada por el tutor.
+        actual = AlumnoGrupo.objects.filter(alumno=user).first()
+        if actual and actual.estado != AlumnoGrupo.Estados.PENDIENTE_INGRESO:
+            return Response(
+                {"error": "Ya perteneces a un grupo. Solicita tu salida y espera la aprobación del tutor antes de unirte a otro."},
+                status=400,
+            )
+
         AlumnoGrupo.objects.update_or_create(
             alumno=user,
             defaults={
