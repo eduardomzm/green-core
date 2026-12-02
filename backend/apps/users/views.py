@@ -575,11 +575,9 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         """
-        Permisos: 'me' requiere estar autenticado. Todo lo demás requiere rol ADMIN, excepto
-        'list' que también lo puede hacer el OPERADOR para buscar alumnos.
+        Todo requiere rol ADMIN, excepto 'list', que también lo puede hacer el
+        OPERADOR para buscar alumnos. (El perfil propio vive en MeView: /users/me/.)
         """
-        if self.action == 'me':
-            return [IsAuthenticated()]
         if self.action == 'list' and self.request.user.role == 'OPERADOR':
             return [IsAuthenticated()]
         return [IsAdminUserRole()]
@@ -592,14 +590,6 @@ class UserViewSet(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return AdminUserManagementSerializer
         return UserSerializer
-
-    @action(detail=False, methods=['get'])
-    def me(self, request):
-        """
-        Devuelve los datos del propio usuario.
-        """
-        serializer = self.get_serializer(request.user)
-        return Response(serializer.data)
 
 class NotificacionViewSet(viewsets.ModelViewSet):
     serializer_class = NotificacionSerializer
