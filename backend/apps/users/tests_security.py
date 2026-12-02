@@ -305,3 +305,15 @@ class ThrottlingTest(BaseSecurityTest):
             self.assertEqual(r.status_code, 404)
         r = self.client.post("/api/unirse-grupo/", {"codigo": "AAA111"}, format="json")
         self.assertEqual(r.status_code, 429)
+
+
+class ResetPasswordEmailTest(BaseSecurityTest):
+    def test_enlace_de_reset_usa_frontend_url(self):
+        from django.core import mail
+        from django.test import override_settings
+
+        with override_settings(FRONTEND_URL="https://staging.greencore.test"):
+            r = self.client.post("/api/password_reset/", {"email": "alumno@t.com"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("https://staging.greencore.test/restablecer-contrasena?token=", mail.outbox[0].body)

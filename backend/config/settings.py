@@ -48,6 +48,11 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG') == 'True'
 
+if not SECRET_KEY:
+    # Sin SECRET_KEY Django firmaría con un valor vacío: mejor fallar al arrancar.
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured("Falta la variable de entorno SECRET_KEY.")
+
 ALLOWED_HOSTS = get_env_list(
     "ALLOWED_HOSTS",
     "localhost,127.0.0.1,.vercel.app,.onrender.com"
@@ -207,22 +212,39 @@ SIMPLE_JWT = {
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# CORS_ALLOW_ALL_ORIGINS = os.getenv("CORS_ALLOW_ALL_ORIGINS", "False") == "True"
+# Solo el frontend propio puede llamar a la API desde el navegador.
+# La autenticación va en el header Authorization (JWT), no en cookies, así que no
+# hacen falta credenciales CORS.
+CORS_ALLOW_ALL_ORIGINS = os.getenv("CORS_ALLOW_ALL_ORIGINS", "False") == "True"
+CORS_ALLOW_CREDENTIALS = os.getenv("CORS_ALLOW_CREDENTIALS", "False") == "True"
 
-# CORS_ALLOW_CREDENTIALS = os.getenv("CORS_ALLOW_CREDENTIALS", "True") == "True"
-
-CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
-
-CORS_ALLOWED_ORIGINS = get_env_list(
-    "CORS_ALLOWED_ORIGINS",
+FRONTEND_ORIGINS_DEFAULT = (
+    "https://www.greencore.com.mx,https://greencore.com.mx,"
     "http://localhost:5173,http://127.0.0.1:5173"
 )
 
-CSRF_TRUSTED_ORIGINS = get_env_list(
-    "CSRF_TRUSTED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173"
-)
+CORS_ALLOWED_ORIGINS = get_env_list("CORS_ALLOWED_ORIGINS", FRONTEND_ORIGINS_DEFAULT)
+
+CSRF_TRUSTED_ORIGINS = get_env_list("CSRF_TRUSTED_ORIGINS", FRONTEND_ORIGINS_DEFAULT)
+
+# URL pública del frontend (enlaces en correos, p. ej. restablecer contraseña).
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "http://localhost:5173" if DEBUG else "https://www.greencore.com.mx",
+).rstrip("/")
+
+# Endurecimiento HTTPS para producción (Render termina TLS en su proxy).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "True") == "True"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Empieza con 30 días; súbelo a 1 año cuando confirmes que todo va por HTTPS.
+    SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", str(60 * 60 * 24 * 30)))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"
 
 # Un solo backend: ModelBackend como respaldo permitía iniciar sesión por username
 # a cuentas que EmailOrUsernameModelBackend rechaza (p. ej. activo=False).
