@@ -48,7 +48,7 @@ export interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   loading: boolean;
-  login: (token: string) => Promise<void>;
+  login: (access: string, refresh: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
