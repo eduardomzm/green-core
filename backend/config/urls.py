@@ -20,18 +20,20 @@ from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
 )
+from apps.users.throttles import LoginCuentaThrottle, LoginIPThrottle
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     
     # JWT
-    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path(
+        'api/token/',
+        TokenObtainPairView.as_view(throttle_classes=[LoginCuentaThrottle, LoginIPThrottle]),
+        name='token_obtain_pair',
+    ),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
     # API general
     path('api/', include('config.api_urls')),
-
-    #API Ranking
-    path('api/', include('apps.reciclaje.urls')),
 ]

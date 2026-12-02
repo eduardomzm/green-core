@@ -17,6 +17,7 @@ from apps.users.views import UserPagination
 from .models import Deposito, Grupo, Material, MetaSistema, MetaAlumno
 from .utils import calculate_streak
 from .permissions import CanCreateDeposito, IsAdmin
+from apps.users.throttles import UnirseGrupoThrottle
 from .serializers import (
                 DepositoSerializer,
                 GrupoSerializer,
@@ -90,9 +91,15 @@ class DepositoViewSet(viewsets.ModelViewSet):
 
 
 class GrupoViewSet(viewsets.ModelViewSet):
-    queryset = Grupo.objects.all()
+    queryset = Grupo.objects.select_related('carrera', 'tutor').all()
     serializer_class = GrupoSerializer
-    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        # Lectura para cualquier usuario autenticado (filtros de estadísticas, rankings);
+        # crear/editar/borrar grupos es exclusivo del administrador.
+        if self.action in ['list', 'retrieve']:
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsAdmin()]
 
 
 class MaterialViewSet(viewsets.ModelViewSet):
@@ -423,7 +430,7 @@ class DashboardView(APIView):
             return []
         
         from datetime import date, timedelta
-        now = timezone.now().date()
+        now = timezone.localdate()
         
         # Determinar el mes objetivo basado en el jueves de la semana actual (lógica ISO)
         # 1=Lunes, 7=Domingo
@@ -477,12 +484,12 @@ class RankingsView(APIView):
         )
 
         if timeframe == 'actual':
-            now = timezone.now()
+            now = timezone.localtime()
             fecha_inicio = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
             depositos = depositos.filter(fecha__gte=fecha_inicio)
             
         elif timeframe == 'mensual':
-            now = timezone.now()
+            now = timezone.localtime()
             month_param = request.query_params.get('month')
             
             if month_param:
@@ -756,6 +763,7 @@ class CancelarMetaAlumnoView(APIView):
         return Response({'mensaje': 'Meta cancelada exitosamente.'})
 class UnirseGrupoView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [UnirseGrupoThrottle]
 
     def post(self, request):
         user = request.user
@@ -768,8 +776,15 @@ class UnirseGrupoView(APIView):
         if not grupo:
             return Response({"error": "Código inválido o grupo inexistente."}, status=404)
 
-        # Si el alumno ya tiene una solicitud/afiliación pendiente, reemplazamos el grupo.
-        # Si está ACTIVO en otro grupo, el tutor deberá resolver (por ahora permitimos sobrescritura).
+        # Si el alumno solo tiene una solicitud de ingreso pendiente, puede reemplazarla.
+        # Si ya está ACTIVO (o pidió salir), primero debe completarse la salida aprobada por el tutor.
+        actual = AlumnoGrupo.objects.filter(alumno=user).first()
+        if actual and actual.estado != AlumnoGrupo.Estados.PENDIENTE_INGRESO:
+            return Response(
+                {"error": "Ya perteneces a un grupo. Solicita tu salida y espera la aprobación del tutor antes de unirte a otro."},
+                status=400,
+            )
+
         AlumnoGrupo.objects.update_or_create(
             alumno=user,
             defaults={
@@ -1086,7 +1101,7 @@ class CorteMensualView(APIView):
             return Response({'error': 'Medalla no encontrada.'}, status=404)
 
         # Determinar inicio y fin del mes actual (o el provisto)
-        now = timezone.now()
+        now = timezone.localtime()
         fecha_inicio = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         if fecha_inicio.month == 12:
             fecha_fin = fecha_inicio.replace(year=fecha_inicio.year + 1, month=1)

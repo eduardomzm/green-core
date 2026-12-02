@@ -3,6 +3,9 @@ from .models import User, Carrera, AlumnoPerfil, AlumnoGrupo, Notificacion, Nive
 from django.db import transaction
 import re
 from django.core.validators import RegexValidator
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from .validators import validar_username, validar_email
 
 class UserSerializer(serializers.ModelSerializer):
     # Declaramos la matrícula como un campo calculado
@@ -99,14 +102,30 @@ class RegistroAlumnoSerializer(serializers.Serializer):
     matricula = serializers.CharField(max_length=30)
 
     def validate_username(self, value):
-        if User.objects.filter(username=value).exists():
-            raise serializers.ValidationError("Este nombre de usuario ya está en uso.")
+        value = value.strip()
+        error = validar_username(value)
+        if error:
+            raise serializers.ValidationError(error)
         return value
-    
+
     def validate_email(self, value):
-        if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError("Este correo ya está en uso.")
+        value = value.strip()
+        error = validar_email(value)
+        if error:
+            raise serializers.ValidationError(error)
         return value
+
+    def validate(self, data):
+        candidato = User(
+            username=data.get('username'),
+            email=data.get('email'),
+            first_name=data.get('first_name', ''),
+        )
+        try:
+            validate_password(data.get('password'), user=candidato)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError({"password": list(e.messages)})
+        return data
 
     def validate_matricula(self, value):
         # Validador de formato: 4 o 5 números, 4 letras mayúsculas, 3 números
