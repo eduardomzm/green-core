@@ -88,3 +88,9 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Salidas sueltas de builds/tests y scripts de depuración
+*_output.txt
+*errors.txt
+check_out.txt
+debug_*.py

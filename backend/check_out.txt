@@ -1,3 +1,0 @@
-Migrations for 'users':
-  apps\users\migrations\0009_notificacion.py
-    + Create model Notificacion
