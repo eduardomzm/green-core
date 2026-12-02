@@ -9,12 +9,12 @@ def calculate_streak(user):
     depositos = Deposito.objects.filter(alumno=user).order_by('-fecha')
     
     # Obtener semanas únicas (año, semana ISO)
-    semanas_unicas = sorted(list(set(d.fecha.isocalendar()[:2] for d in depositos)), reverse=True)
+    semanas_unicas = sorted(list(set(timezone.localtime(d.fecha).isocalendar()[:2] for d in depositos)), reverse=True)
     
     if not semanas_unicas:
         return 0
         
-    ahora = timezone.now().date()
+    ahora = timezone.localdate()
     semana_actual = ahora.isocalendar()[:2]
     
     def son_consecutivas(w1, w2):
