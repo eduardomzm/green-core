@@ -65,3 +65,56 @@ class ZonaHorariaTest(TestCase):
         febrero = self.client.get('/api/rankings/', {'timeframe': 'mensual', 'month': '2026-02'})
         self.assertEqual([a['total_piezas'] for a in enero.data['top_alumnos']], [7])
         self.assertEqual(febrero.data['top_alumnos'], [])
+
+
+class RachaTest(TestCase):
+    def setUp(self):
+        self.operador = User.objects.create_user(username='op2', password='p', role=User.Roles.OPERADOR)
+        self.alumno = User.objects.create_user(username='al2', password='p', role=User.Roles.ALUMNO)
+        self.material = Material.objects.create(nombre="Lata")
+
+    def depositar(self, dias_atras):
+        import datetime
+        fecha = timezone.localtime() - datetime.timedelta(days=dias_atras)
+        Deposito.objects.create(alumno=self.alumno, operador=self.operador, material=self.material, cantidad=1, fecha=fecha)
+
+    def racha(self):
+        from apps.reciclaje.utils import calculate_streak
+        return calculate_streak(self.alumno)
+
+    def test_sin_depositos(self):
+        self.assertEqual(self.racha(), 0)
+
+    def test_semanas_consecutivas(self):
+        for semanas in (0, 1, 2):
+            self.depositar(7 * semanas)
+        self.depositar(1)  # Dos depósitos en una semana cuentan una sola vez.
+        self.assertEqual(self.racha(), 3)
+
+    def test_hueco_corta_la_racha(self):
+        for semanas in (0, 1, 3, 4):
+            self.depositar(7 * semanas)
+        self.assertEqual(self.racha(), 2)
+
+    def test_racha_viva_si_el_ultimo_fue_la_semana_pasada(self):
+        for semanas in (1, 2):
+            self.depositar(7 * semanas)
+        self.assertEqual(self.racha(), 2)
+
+    def test_racha_muerta_tras_dos_semanas_sin_depositar(self):
+        self.depositar(7 * 2)
+        self.depositar(7 * 3)
+        self.assertEqual(self.racha(), 0)
+
+    def test_cruce_de_anio(self):
+        import datetime
+        from unittest import mock
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo('America/Mexico_City')
+        # Semanas que empiezan el 22 y 29 de dic de 2025 y el 5 de ene de 2026.
+        for dia in (datetime.datetime(2025, 12, 24, 12, tzinfo=tz),
+                    datetime.datetime(2025, 12, 31, 12, tzinfo=tz),
+                    datetime.datetime(2026, 1, 7, 12, tzinfo=tz)):
+            Deposito.objects.create(alumno=self.alumno, operador=self.operador, material=self.material, cantidad=1, fecha=dia)
+        with mock.patch('apps.reciclaje.utils.timezone.localdate', return_value=datetime.date(2026, 1, 8)):
+            self.assertEqual(self.racha(), 3)

@@ -72,13 +72,14 @@ class MetaSistemaSerializer(serializers.ModelSerializer):
         fields = ['id', 'nombre', 'material', 'material_nombre', 'cantidad_meta', 'activa', 'cumplida', 'fecha_inicio', 'fecha_cumplimiento', 'actual', 'porcentaje']
 
     def get_actual(self, obj):
-        from .models import Deposito
-        from django.db.models import Sum
-        if obj.material:
-            total = Deposito.objects.filter(material=obj.material).aggregate(Sum('cantidad'))['cantidad__sum'] or 0
-        else:
-            total = Deposito.objects.all().aggregate(Sum('cantidad'))['cantidad__sum'] or 0
-        return total
+        # Se memoriza por objeto: get_porcentaje también lo necesita y antes
+        # repetía la misma suma sobre todos los depósitos.
+        if not hasattr(obj, '_total_actual'):
+            from .models import Deposito
+            from django.db.models import Sum
+            depositos = Deposito.objects.filter(material=obj.material) if obj.material else Deposito.objects.all()
+            obj._total_actual = depositos.aggregate(Sum('cantidad'))['cantidad__sum'] or 0
+        return obj._total_actual
 
     def get_porcentaje(self, obj):
         actual = self.get_actual(obj)
