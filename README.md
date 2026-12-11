@@ -65,6 +65,7 @@ venv\Scripts\activate            # Windows  (macOS/Linux: source venv/bin/activa
 pip install -r requirements.txt
 cp .env.example .env.local       # y rellena SECRET_KEY
 python manage.py migrate
+python manage.py createcachetable  # caché de los límites de intentos
 python manage.py seed_niveles    # niveles iniciales de gamificación
 python manage.py createsuperuser
 python manage.py runserver       # http://localhost:8000

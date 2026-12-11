@@ -178,6 +178,17 @@ STORAGES = {
 
 AUTH_USER_MODEL = 'users.User'
 
+# Caché en la base de datos: los contadores de límites de intentos se comparten
+# entre todos los workers de gunicorn (con la caché en memoria, cada worker
+# llevaba su propia cuenta y el límite real se multiplicaba).
+# Requiere `python manage.py createcachetable` (build.sh ya lo corre).
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+    }
+}
+
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
