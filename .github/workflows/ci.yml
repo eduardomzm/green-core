@@ -15,10 +15,26 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Misma base de datos que producción (Render usa PostgreSQL 16).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: greencore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       SECRET_KEY: ci-only-not-a-real-secret
       DEBUG: "True"
-      DATABASE_URL: ""
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/greencore
+      DATABASE_SSL_REQUIRE: "False"
       EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +45,7 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test apps
+      - run: python manage.py test apps --noinput
 
   frontend:
     name: Frontend (tipos y build)

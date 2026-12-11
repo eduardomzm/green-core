@@ -128,7 +128,8 @@ if database_url:
     DATABASES['default'] = dj_database_url.config(
         default=database_url,
         conn_max_age=600,
-        ssl_require=True
+        # Producción (Render) exige SSL; el Postgres del CI o local puede no tenerlo.
+        ssl_require=os.getenv('DATABASE_SSL_REQUIRE', 'True') == 'True',
     )
 
 # Password validation
