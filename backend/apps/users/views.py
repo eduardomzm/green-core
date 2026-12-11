@@ -24,6 +24,7 @@ from django.shortcuts import get_object_or_404
 from .permissions import IsAdminUserRole
 from .validators import validar_username, validar_email
 from .throttles import RegistroIPThrottle
+from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
@@ -166,6 +167,7 @@ class MeView(APIView):
 
 
         errores = {}
+        contrasena_cambiada = False
 
         # Actualizar username
         if 'username' in data:
@@ -203,6 +205,7 @@ class MeView(APIView):
                     errores['nueva_contrasena'] = list(e.messages)
                 else:
                     user.set_password(nueva)
+                    contrasena_cambiada = True
 
         # Actualizar campos sociales (ahora en User directamente)
         if 'biografia' in data:
@@ -290,7 +293,15 @@ class MeView(APIView):
             "siguiendo_count": siguiendo_count,
             "total_depositos": total_depositos,
             "total_piezas": total_piezas,
+            # Al cambiar la contraseña se invalidan todos los tokens anteriores
+            # (CHECK_REVOKE_TOKEN); se entregan nuevos para no cerrar esta sesión.
+            **({"tokens": _emitir_tokens(user)} if contrasena_cambiada else {}),
         })
+
+
+def _emitir_tokens(user):
+    refresh = RefreshToken.for_user(user)
+    return {"access": str(refresh.access_token), "refresh": str(refresh)}
 
 
 def _carrera_de(usuario):

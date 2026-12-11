@@ -208,6 +208,9 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     # Bloquea el login y el refresh de cuentas desactivadas por el administrador.
     'USER_AUTHENTICATION_RULE': 'apps.users.backends.usuario_puede_autenticarse',
+    # Cambiar la contraseña invalida todos los tokens emitidos antes (otras sesiones).
+    'CHECK_REVOKE_TOKEN': True,
+    'TOKEN_REFRESH_SERIALIZER': 'apps.users.jwt.RevocableTokenRefreshSerializer',
 }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

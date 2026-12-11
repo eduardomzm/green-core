@@ -325,3 +325,43 @@ class AnonimoTest(TestCase):
         for url in ("/api/users/", "/api/grupos/", "/api/depositos/", "/api/corte-mensual/", "/api/users/me/"):
             r = client.get(url)
             self.assertEqual(r.status_code, 401, url)
+
+
+class RevocacionTokensTest(BaseSecurityTest):
+    def tokens_por_login(self):
+        r = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 200)
+        return r.data
+
+    def test_cambiar_contrasena_cierra_las_demas_sesiones(self):
+        otra_sesion = self.tokens_por_login()
+        sesion_actual = self.tokens_por_login()
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {sesion_actual['access']}")
+        r = self.client.patch("/api/users/me/", {
+            "contrasena_actual": PASSWORD,
+            "nueva_contrasena": "Otra-Clave-Segura-99",
+            "repetir_contrasena": "Otra-Clave-Segura-99",
+        }, format="json")
+        self.assertEqual(r.status_code, 200)
+        nuevos = r.data["tokens"]
+
+        # La otra sesión queda fuera: ni su access ni su refresh sirven.
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {otra_sesion['access']}")
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 401)
+        self.client.credentials()
+        r = self.client.post("/api/token/refresh/", {"refresh": otra_sesion["refresh"]}, format="json")
+        self.assertEqual(r.status_code, 401)
+
+        # La sesión que hizo el cambio sigue con los tokens nuevos.
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {nuevos['access']}")
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 200)
+        self.client.credentials()
+        r = self.client.post("/api/token/refresh/", {"refresh": nuevos["refresh"]}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+    def test_patch_sin_cambio_de_contrasena_no_emite_tokens(self):
+        self.client.force_authenticate(self.alumno)
+        r = self.client.patch("/api/users/me/", {"biografia": "hola"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("tokens", r.data)

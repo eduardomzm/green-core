@@ -1,4 +1,5 @@
 import api from "./api";
+import { setTokens } from "./tokenStorage";
 
 export const getMe = async () => {
   const response = await api.get("users/me/");
@@ -18,6 +19,10 @@ export const updateMe = async (data: {
   facebook?: string;
 }) => {
   const response = await api.patch("users/me/", data);
+  // Si cambió la contraseña, el backend invalida los tokens anteriores y manda nuevos.
+  if (response.data?.tokens) {
+    setTokens(response.data.tokens.access, response.data.tokens.refresh);
+  }
   return response.data;
 };
 
