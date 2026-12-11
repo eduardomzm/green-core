@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
+    TokenBlacklistView,
     TokenRefreshView,
 )
 from apps.users.throttles import LoginCuentaThrottle, LoginIPThrottle
@@ -33,6 +34,8 @@ urlpatterns = [
         name='token_obtain_pair',
     ),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    # Logout: invalida el refresh token en el servidor (lista negra).
+    path('api/token/logout/', TokenBlacklistView.as_view(), name='token_logout'),
 
     # API general
     path('api/', include('config.api_urls')),

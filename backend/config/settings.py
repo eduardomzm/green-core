@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     'apps.reciclaje',
     'anymail',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
     'django_extensions',
     'corsheaders',
     'django_rest_passwordreset',

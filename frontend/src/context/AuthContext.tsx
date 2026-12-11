@@ -6,6 +6,7 @@ import {
   SESSION_EXPIRED_EVENT,
   clearTokens,
   getAccessToken,
+  getRefreshToken,
   setTokens,
 } from "../services/tokenStorage";
 
@@ -61,6 +62,12 @@ export const AuthProvider = ({ children }: Props) => {
   };
 
   const logout = () => {
+    // Invalida el refresh token en el servidor. Es de mejor esfuerzo: si falla
+    // (sin red, token ya vencido), la sesión local se cierra igual.
+    const refresh = getRefreshToken();
+    if (refresh) {
+      api.post("token/logout/", { refresh }).catch(() => undefined);
+    }
     clearTokens();
     setToken(null);
     setUser(null);

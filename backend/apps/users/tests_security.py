@@ -365,3 +365,22 @@ class RevocacionTokensTest(BaseSecurityTest):
         r = self.client.patch("/api/users/me/", {"biografia": "hola"}, format="json")
         self.assertEqual(r.status_code, 200)
         self.assertNotIn("tokens", r.data)
+
+
+class LogoutTest(BaseSecurityTest):
+    def test_logout_invalida_el_refresh_token(self):
+        r = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        refresh = r.data["refresh"]
+
+        r = self.client.post("/api/token/logout/", {"refresh": refresh}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+        r = self.client.post("/api/token/refresh/", {"refresh": refresh}, format="json")
+        self.assertEqual(r.status_code, 401)
+
+    def test_otras_sesiones_siguen_activas_tras_logout(self):
+        r1 = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        r2 = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        self.client.post("/api/token/logout/", {"refresh": r1.data["refresh"]}, format="json")
+        r = self.client.post("/api/token/refresh/", {"refresh": r2.data["refresh"]}, format="json")
+        self.assertEqual(r.status_code, 200)
