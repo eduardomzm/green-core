@@ -351,7 +351,7 @@ export default function Perfil() {
               await refreshUser();
               setMsg({ text: "¡Avatar actualizado correctamente!", type: "success" });
               setTimeout(() => setMsg({ text: "", type: "" }), 3000);
-            } catch (err) {
+            } catch {
               setMsg({ text: "Error al guardar el avatar.", type: "error" });
             } finally {
               setSaving(false);

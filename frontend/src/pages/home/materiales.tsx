@@ -1,9 +1,9 @@
 import { motion } from "framer-motion";
-import { Sparkles, Leaf, Droplets, Package, Milk, Cylinder } from "lucide-react";
+import { Sparkles, Leaf, Droplets, Package, Milk, Cylinder, type LucideIcon } from "lucide-react";
 
 export default function Materiales() {
 
-    const renderParticles = (Icon: any, colorClass: String) => {
+    const renderParticles = (Icon: LucideIcon, colorClass: string) => {
         return (
             <motion.div 
                 initial={{ opacity: 0 }}

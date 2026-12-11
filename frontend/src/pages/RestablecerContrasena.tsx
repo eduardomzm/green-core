@@ -20,7 +20,7 @@ export default function RestablecerContrasena() {
       
       await api.post("password_reset/confirm/", { token, password });
       setStatus("success");
-    } catch (error) {
+    } catch {
       setStatus("error");
     }
   };

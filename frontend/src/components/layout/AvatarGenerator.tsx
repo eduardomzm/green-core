@@ -163,7 +163,7 @@ export default function AvatarGenerator({ onSave, onClose, initialAvatar }: Prop
             try {
                 const url = new URL(initialAvatar);
                 return url.searchParams.get("seed") || Math.random().toString();
-            } catch (e) {
+            } catch {
                 return Math.random().toString();
             }
         }

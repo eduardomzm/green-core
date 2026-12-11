@@ -120,7 +120,7 @@ export default function MiGrupo() {
         setShowMetaForm(false);
         setMetaMsg({ text: "", type: "" });
       }, 1500);
-    } catch (error) {
+    } catch {
       setMetaMsg({ text: "Error al asignar la meta.", type: "error" });
     }
   };

@@ -23,6 +23,8 @@ from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from .permissions import IsAdminUserRole
 from .validators import validar_username, validar_email
+from .throttles import RegistroIPThrottle
+from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
@@ -165,6 +167,7 @@ class MeView(APIView):
 
 
         errores = {}
+        contrasena_cambiada = False
 
         # Actualizar username
         if 'username' in data:
@@ -202,6 +205,7 @@ class MeView(APIView):
                     errores['nueva_contrasena'] = list(e.messages)
                 else:
                     user.set_password(nueva)
+                    contrasena_cambiada = True
 
         # Actualizar campos sociales (ahora en User directamente)
         if 'biografia' in data:
@@ -289,7 +293,15 @@ class MeView(APIView):
             "siguiendo_count": siguiendo_count,
             "total_depositos": total_depositos,
             "total_piezas": total_piezas,
+            # Al cambiar la contraseña se invalidan todos los tokens anteriores
+            # (CHECK_REVOKE_TOKEN); se entregan nuevos para no cerrar esta sesión.
+            **({"tokens": _emitir_tokens(user)} if contrasena_cambiada else {}),
         })
+
+
+def _emitir_tokens(user):
+    refresh = RefreshToken.for_user(user)
+    return {"access": str(refresh.access_token), "refresh": str(refresh)}
 
 
 def _carrera_de(usuario):
@@ -518,7 +530,8 @@ class AlumnoGrupoViewSet(viewsets.ModelViewSet):
 
 class RegistroAlumnoView(APIView):
 
-    permission_classes = [AllowAny] 
+    permission_classes = [AllowAny]
+    throttle_classes = [RegistroIPThrottle]
 
     def post(self, request):
         serializer = RegistroAlumnoSerializer(data=request.data)
@@ -573,12 +586,10 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         """
-        Permisos: 'me' requiere estar autenticado. Todo lo demás requiere rol ADMIN, excepto
-        'list' que también lo puede hacer el OPERADOR para buscar alumnos.
+        Todo requiere rol ADMIN, excepto 'list', que también lo puede hacer el
+        OPERADOR para buscar alumnos. (El perfil propio vive en MeView: /users/me/.)
         """
-        if self.action == 'me':
-            return [IsAuthenticated()]
-        if self.action == 'list' and self.request.user.role == 'OPERADOR':
+        if self.action == 'list' and getattr(self.request.user, 'role', None) == 'OPERADOR':
             return [IsAuthenticated()]
         return [IsAdminUserRole()]
 
@@ -590,14 +601,6 @@ class UserViewSet(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return AdminUserManagementSerializer
         return UserSerializer
-
-    @action(detail=False, methods=['get'])
-    def me(self, request):
-        """
-        Devuelve los datos del propio usuario.
-        """
-        serializer = self.get_serializer(request.user)
-        return Response(serializer.data)
 
 class NotificacionViewSet(viewsets.ModelViewSet):
     serializer_class = NotificacionSerializer

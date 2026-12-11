@@ -48,6 +48,11 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG') == 'True'
 
+if not SECRET_KEY:
+    # Sin SECRET_KEY Django firmaría con un valor vacío: mejor fallar al arrancar.
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured("Falta la variable de entorno SECRET_KEY.")
+
 ALLOWED_HOSTS = get_env_list(
     "ALLOWED_HOSTS",
     "localhost,127.0.0.1,.vercel.app,.onrender.com"
@@ -67,6 +72,7 @@ INSTALLED_APPS = [
     'apps.reciclaje',
     'anymail',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
     'django_extensions',
     'corsheaders',
     'django_rest_passwordreset',
@@ -122,7 +128,8 @@ if database_url:
     DATABASES['default'] = dj_database_url.config(
         default=database_url,
         conn_max_age=600,
-        ssl_require=True
+        # Producción (Render) exige SSL; el Postgres del CI o local puede no tenerlo.
+        ssl_require=os.getenv('DATABASE_SSL_REQUIRE', 'True') == 'True',
     )
 
 # Password validation
@@ -147,9 +154,10 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es-mx'
 
-TIME_ZONE = 'UTC'
+# Hora local de la escuela: define los cortes de mes (rankings, medallas) y de semana (rachas).
+TIME_ZONE = os.getenv('TIME_ZONE', 'America/Mexico_City')
 
 USE_I18N = True
 
@@ -171,6 +179,17 @@ STORAGES = {
 
 AUTH_USER_MODEL = 'users.User'
 
+# Caché en la base de datos: los contadores de límites de intentos se comparten
+# entre todos los workers de gunicorn (con la caché en memoria, cada worker
+# llevaba su propia cuenta y el límite real se multiplicaba).
+# Requiere `python manage.py createcachetable` (build.sh ya lo corre).
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+    }
+}
+
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -179,6 +198,20 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    # Límites de intentos (ver apps/users/throttles.py). Los de cuenta son estrictos;
+    # los de IP son holgados porque un plantel entero suele compartir una IP.
+    'DEFAULT_THROTTLE_RATES': {
+        'login_cuenta': '10/min',
+        'login_ip': '120/min',
+        'password_reset_cuenta': '3/hour',
+        'password_reset_ip': '30/hour',
+        'password_reset_confirm': '30/hour',
+        'registro': '60/hour',
+        'unirse_grupo': '10/hour',
+    },
+    # Número de proxies delante de Django (Render agrega 1). Se usa para leer la IP real
+    # del cliente desde X-Forwarded-For sin que el cliente pueda falsificarla.
+    'NUM_PROXIES': int(os.getenv('NUM_PROXIES', '1')),
 }
 
 
@@ -188,26 +221,46 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     # Bloquea el login y el refresh de cuentas desactivadas por el administrador.
     'USER_AUTHENTICATION_RULE': 'apps.users.backends.usuario_puede_autenticarse',
+    # Cambiar la contraseña invalida todos los tokens emitidos antes (otras sesiones).
+    'CHECK_REVOKE_TOKEN': True,
+    'TOKEN_REFRESH_SERIALIZER': 'apps.users.jwt.RevocableTokenRefreshSerializer',
 }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# CORS_ALLOW_ALL_ORIGINS = os.getenv("CORS_ALLOW_ALL_ORIGINS", "False") == "True"
+# Solo el frontend propio puede llamar a la API desde el navegador.
+# La autenticación va en el header Authorization (JWT), no en cookies, así que no
+# hacen falta credenciales CORS.
+CORS_ALLOW_ALL_ORIGINS = os.getenv("CORS_ALLOW_ALL_ORIGINS", "False") == "True"
+CORS_ALLOW_CREDENTIALS = os.getenv("CORS_ALLOW_CREDENTIALS", "False") == "True"
 
-# CORS_ALLOW_CREDENTIALS = os.getenv("CORS_ALLOW_CREDENTIALS", "True") == "True"
-
-CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
-
-CORS_ALLOWED_ORIGINS = get_env_list(
-    "CORS_ALLOWED_ORIGINS",
+FRONTEND_ORIGINS_DEFAULT = (
+    "https://www.greencore.com.mx,https://greencore.com.mx,"
     "http://localhost:5173,http://127.0.0.1:5173"
 )
 
-CSRF_TRUSTED_ORIGINS = get_env_list(
-    "CSRF_TRUSTED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173"
-)
+CORS_ALLOWED_ORIGINS = get_env_list("CORS_ALLOWED_ORIGINS", FRONTEND_ORIGINS_DEFAULT)
+
+CSRF_TRUSTED_ORIGINS = get_env_list("CSRF_TRUSTED_ORIGINS", FRONTEND_ORIGINS_DEFAULT)
+
+# URL pública del frontend (enlaces en correos, p. ej. restablecer contraseña).
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "http://localhost:5173" if DEBUG else "https://www.greencore.com.mx",
+).rstrip("/")
+
+# Endurecimiento HTTPS para producción (Render termina TLS en su proxy).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "True") == "True"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Empieza con 30 días; súbelo a 1 año cuando confirmes que todo va por HTTPS.
+    SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", str(60 * 60 * 24 * 30)))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"
 
 # Un solo backend: ModelBackend como respaldo permitía iniciar sesión por username
 # a cuentas que EmailOrUsernameModelBackend rechaza (p. ej. activo=False).

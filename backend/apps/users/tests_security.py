@@ -2,6 +2,7 @@
 Tests de regresión para los huecos de autorización/autenticación corregidos.
 """
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -15,6 +16,7 @@ PASSWORD = "Reciclo-Verde-2026"
 
 class BaseSecurityTest(TestCase):
     def setUp(self):
+        cache.clear()  # Los contadores de throttling viven en la caché.
         self.client = APIClient()
         self.carrera = Carrera.objects.create(nombre="Software", abreviatura="ISC")
         self.admin = User.objects.create_user(
@@ -270,3 +272,115 @@ class SeguidoresTest(BaseSecurityTest):
         r = self.client.get("/api/users/me/siguiendo/")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.data[0]["username"], "alumno1")
+
+
+class ThrottlingTest(BaseSecurityTest):
+    def test_login_se_bloquea_por_cuenta_tras_muchos_intentos(self):
+        for _ in range(10):
+            r = self.client.post("/api/token/", {"username": "alumno1", "password": "mala"}, format="json")
+            self.assertEqual(r.status_code, 401)
+        r = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 429)
+        # Otra cuenta desde la misma IP (mismo plantel) no se ve afectada.
+        r = self.client.post("/api/token/", {"username": "alumno2", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+    def test_login_cuenta_por_username_sin_importar_mayusculas(self):
+        for _ in range(10):
+            self.client.post("/api/token/", {"username": "Alumno1", "password": "mala"}, format="json")
+        r = self.client.post("/api/token/", {"username": "ALUMNO1", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 429)
+
+    def test_reset_de_contrasena_limitado_por_email(self):
+        for _ in range(3):
+            r = self.client.post("/api/password_reset/", {"email": "alumno@t.com"}, format="json")
+            self.assertEqual(r.status_code, 200)
+        r = self.client.post("/api/password_reset/", {"email": "alumno@t.com"}, format="json")
+        self.assertEqual(r.status_code, 429)
+
+    def test_unirse_grupo_limitado_por_usuario(self):
+        self.client.force_authenticate(self.alumno)
+        for _ in range(10):
+            r = self.client.post("/api/unirse-grupo/", {"codigo": "ZZZ999"}, format="json")
+            self.assertEqual(r.status_code, 404)
+        r = self.client.post("/api/unirse-grupo/", {"codigo": "AAA111"}, format="json")
+        self.assertEqual(r.status_code, 429)
+
+
+class ResetPasswordEmailTest(BaseSecurityTest):
+    def test_enlace_de_reset_usa_frontend_url(self):
+        from django.core import mail
+        from django.test import override_settings
+
+        with override_settings(FRONTEND_URL="https://staging.greencore.test"):
+            r = self.client.post("/api/password_reset/", {"email": "alumno@t.com"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("https://staging.greencore.test/restablecer-contrasena?token=", mail.outbox[0].body)
+
+
+class AnonimoTest(TestCase):
+    def test_endpoints_protegidos_responden_401_y_no_500(self):
+        client = APIClient()
+        for url in ("/api/users/", "/api/grupos/", "/api/depositos/", "/api/corte-mensual/", "/api/users/me/"):
+            r = client.get(url)
+            self.assertEqual(r.status_code, 401, url)
+
+
+class RevocacionTokensTest(BaseSecurityTest):
+    def tokens_por_login(self):
+        r = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        self.assertEqual(r.status_code, 200)
+        return r.data
+
+    def test_cambiar_contrasena_cierra_las_demas_sesiones(self):
+        otra_sesion = self.tokens_por_login()
+        sesion_actual = self.tokens_por_login()
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {sesion_actual['access']}")
+        r = self.client.patch("/api/users/me/", {
+            "contrasena_actual": PASSWORD,
+            "nueva_contrasena": "Otra-Clave-Segura-99",
+            "repetir_contrasena": "Otra-Clave-Segura-99",
+        }, format="json")
+        self.assertEqual(r.status_code, 200)
+        nuevos = r.data["tokens"]
+
+        # La otra sesión queda fuera: ni su access ni su refresh sirven.
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {otra_sesion['access']}")
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 401)
+        self.client.credentials()
+        r = self.client.post("/api/token/refresh/", {"refresh": otra_sesion["refresh"]}, format="json")
+        self.assertEqual(r.status_code, 401)
+
+        # La sesión que hizo el cambio sigue con los tokens nuevos.
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {nuevos['access']}")
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 200)
+        self.client.credentials()
+        r = self.client.post("/api/token/refresh/", {"refresh": nuevos["refresh"]}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+    def test_patch_sin_cambio_de_contrasena_no_emite_tokens(self):
+        self.client.force_authenticate(self.alumno)
+        r = self.client.patch("/api/users/me/", {"biografia": "hola"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("tokens", r.data)
+
+
+class LogoutTest(BaseSecurityTest):
+    def test_logout_invalida_el_refresh_token(self):
+        r = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        refresh = r.data["refresh"]
+
+        r = self.client.post("/api/token/logout/", {"refresh": refresh}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+        r = self.client.post("/api/token/refresh/", {"refresh": refresh}, format="json")
+        self.assertEqual(r.status_code, 401)
+
+    def test_otras_sesiones_siguen_activas_tras_logout(self):
+        r1 = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        r2 = self.client.post("/api/token/", {"username": "alumno1", "password": PASSWORD}, format="json")
+        self.client.post("/api/token/logout/", {"refresh": r1.data["refresh"]}, format="json")
+        r = self.client.post("/api/token/refresh/", {"refresh": r2.data["refresh"]}, format="json")
+        self.assertEqual(r.status_code, 200)

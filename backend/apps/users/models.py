@@ -4,6 +4,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 from django.contrib.auth.models import AbstractUser
+from django.conf import settings
 from django.db import models
 
 from django.dispatch import receiver
@@ -124,12 +125,7 @@ def password_reset_token_created(sender, instance, reset_password_token, *args, 
     Esta función se dispara automáticamente cuando un usuario pide recuperar su contraseña.
     """
 
-    frontend_url = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
-    
-    if frontend_url.endswith('/'):
-        frontend_url = frontend_url[:-1]
-        
-    reset_password_url = f"https://www.greencore.com.mx/restablecer-contrasena?token={reset_password_token.key}"
+    reset_password_url = f"{settings.FRONTEND_URL}/restablecer-contrasena?token={reset_password_token.key}"
 
     # Contexto para el correo
     context = {

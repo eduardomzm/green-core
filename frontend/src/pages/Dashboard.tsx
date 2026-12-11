@@ -29,7 +29,7 @@ const Dashboard = () => {
         setData(dashboardData);
         setUser(userData);
         setMetas(metasData.filter((m: MetaSistema) => m.activa));
-      } catch (error) {
+      } catch {
         console.error("Error loading dashboard");
       } finally {
         setLoading(false);

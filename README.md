@@ -51,3 +51,43 @@ El proyecto está construido con una arquitectura separada (Decoupled Architectu
 
 ---
 
+
+##  Desarrollo local
+
+**Requisitos:** Python 3.12+ y Node.js 20+.
+
+### Backend (Django)
+
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate            # Windows  (macOS/Linux: source venv/bin/activate)
+pip install -r requirements.txt
+cp .env.example .env.local       # y rellena SECRET_KEY
+python manage.py migrate
+python manage.py createcachetable  # caché de los límites de intentos
+python manage.py seed_niveles    # niveles iniciales de gamificación
+python manage.py createsuperuser
+python manage.py runserver       # http://localhost:8000
+```
+
+Comandos útiles:
+
+* `python manage.py test apps` — corre los tests.
+* `python manage.py seed_demo_data` — datos de ejemplo.
+* `python manage.py check --deploy` — revisa la configuración de producción.
+
+### Frontend (React + Vite)
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local       # VITE_API_URL apunta al backend local
+npm run dev                      # http://localhost:5173
+```
+
+### Producción
+
+Variables relevantes en Render (ver `backend/.env.example`): `SECRET_KEY`, `DATABASE_URL`,
+`DEBUG=False`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL`,
+`BREVO_API_KEY` y `NUM_PROXIES`.

@@ -17,6 +17,7 @@ from apps.users.views import UserPagination
 from .models import Deposito, Grupo, Material, MetaSistema, MetaAlumno
 from .utils import calculate_streak
 from .permissions import CanCreateDeposito, IsAdmin
+from apps.users.throttles import UnirseGrupoThrottle
 from .serializers import (
                 DepositoSerializer,
                 GrupoSerializer,
@@ -429,7 +430,7 @@ class DashboardView(APIView):
             return []
         
         from datetime import date, timedelta
-        now = timezone.now().date()
+        now = timezone.localdate()
         
         # Determinar el mes objetivo basado en el jueves de la semana actual (lógica ISO)
         # 1=Lunes, 7=Domingo
@@ -483,12 +484,12 @@ class RankingsView(APIView):
         )
 
         if timeframe == 'actual':
-            now = timezone.now()
+            now = timezone.localtime()
             fecha_inicio = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
             depositos = depositos.filter(fecha__gte=fecha_inicio)
             
         elif timeframe == 'mensual':
-            now = timezone.now()
+            now = timezone.localtime()
             month_param = request.query_params.get('month')
             
             if month_param:
@@ -762,6 +763,7 @@ class CancelarMetaAlumnoView(APIView):
         return Response({'mensaje': 'Meta cancelada exitosamente.'})
 class UnirseGrupoView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [UnirseGrupoThrottle]
 
     def post(self, request):
         user = request.user
@@ -1099,7 +1101,7 @@ class CorteMensualView(APIView):
             return Response({'error': 'Medalla no encontrada.'}, status=404)
 
         # Determinar inicio y fin del mes actual (o el provisto)
-        now = timezone.now()
+        now = timezone.localtime()
         fecha_inicio = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         if fecha_inicio.month == 12:
             fecha_fin = fecha_inicio.replace(year=fecha_inicio.year + 1, month=1)

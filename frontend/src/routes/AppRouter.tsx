@@ -23,6 +23,7 @@ import MiPerfil from "../pages/MiPerfil.tsx";
 import PerfilPublico from "../pages/PerfilPublico";
 import Metas from "../pages/Metas";
 import StudentActiveGuard from "./StudentActiveGuard";
+import RoleRoute from "./RoleRoute";
 
 const AppRouter = () => {
   return (
@@ -50,19 +51,19 @@ const AppRouter = () => {
       
           <Route index element={<StudentActiveGuard><Dashboard /></StudentActiveGuard>} />
           
-          <Route path="usuarios" element={<Usuarios />} />
-          <Route path="depositos" element={<Depositos />} />
-          <Route path="historial" element={<StudentActiveGuard><Historial /></StudentActiveGuard>} />
+          <Route path="usuarios" element={<RoleRoute roles={["ADMIN"]}><Usuarios /></RoleRoute>} />
+          <Route path="depositos" element={<RoleRoute roles={["ADMIN"]}><Depositos /></RoleRoute>} />
+          <Route path="historial" element={<RoleRoute roles={["ALUMNO"]}><StudentActiveGuard><Historial /></StudentActiveGuard></RoleRoute>} />
           <Route path="rankings" element={<StudentActiveGuard><Rankings /></StudentActiveGuard>} />
-          <Route path="grupos-carreras" element={<GruposCarreras />} />
-          <Route path="administracion" element={<Administracion />} />
-          <Route path="estadisticas" element={<StudentActiveGuard><Estadisticas /></StudentActiveGuard>} />
-          <Route path="mi-grupo" element={<MiGrupo />} />
-          <Route path="mi-grupo/unirse" element={<UnirseMiGrupo />} />
+          <Route path="grupos-carreras" element={<RoleRoute roles={["ADMIN"]}><GruposCarreras /></RoleRoute>} />
+          <Route path="administracion" element={<RoleRoute roles={["ADMIN"]}><Administracion /></RoleRoute>} />
+          <Route path="estadisticas" element={<RoleRoute roles={["ADMIN", "TUTOR"]}><Estadisticas /></RoleRoute>} />
+          <Route path="mi-grupo" element={<RoleRoute roles={["TUTOR"]} redirectByRole={{ ALUMNO: "/dashboard/mi-grupo/unirse" }}><MiGrupo /></RoleRoute>} />
+          <Route path="mi-grupo/unirse" element={<RoleRoute roles={["ALUMNO"]}><UnirseMiGrupo /></RoleRoute>} />
           <Route path="perfil" element={<Perfil />} />
           <Route path="mi-perfil" element={<MiPerfil />} />
           <Route path="perfil/:username" element={<StudentActiveGuard><PerfilPublico /></StudentActiveGuard>} />
-          <Route path="metas" element={<StudentActiveGuard><Metas /></StudentActiveGuard>} />
+          <Route path="metas" element={<RoleRoute roles={["ADMIN"]}><Metas /></RoleRoute>} />
         </Route>
 
 

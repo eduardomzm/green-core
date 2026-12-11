@@ -9,9 +9,6 @@ import {
   getRankingHistorial
 } from "../services/reciclajeService";
 import { useAuth } from "../hooks/useAuth";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from 'xlsx';
 import { 
   buscarAlumnos, 
   getCarreras, 
@@ -104,6 +101,11 @@ export default function Estadisticas() {
   const generatePDF = async () => {
     setGenerating(true);
     try {
+      // Se cargan al exportar para no inflar el bundle inicial.
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.width;
       
@@ -241,6 +243,7 @@ export default function Estadisticas() {
   const generateExcel = async () => {
     setGenerating(true);
     try {
+      const XLSX = await import("xlsx");
       const workbook = XLSX.utils.book_new();
       
       // Similar logic to PDF for data fetching

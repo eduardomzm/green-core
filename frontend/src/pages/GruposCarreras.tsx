@@ -56,7 +56,7 @@ export default function GruposCarreras() {
       setGrupoForm({ nombre: "", carrera_id: "", tutor_id: "" });
       fetchData(); // Recargar la lista
       setTimeout(() => setGrupoMsg({ text: "", type: "" }), 3000);
-    } catch (error) {
+    } catch {
       setGrupoMsg({ text: "Error. Verifica que el tutor no tenga ya un grupo asignado.", type: "error" });
     }
   };

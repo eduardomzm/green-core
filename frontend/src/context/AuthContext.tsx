@@ -1,18 +1,22 @@
-import { createContext, useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { ReactNode } from "react";
-import type { AuthContextType, User } from "../types/auth.types";
+import type { User } from "../types/auth.types";
+import { AuthContext } from "./authContextObject";
 import api from "../services/api";
-
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import {
+  SESSION_EXPIRED_EVENT,
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+} from "../services/tokenStorage";
 
 interface Props {
   children: ReactNode;
 }
 
 export const AuthProvider = ({ children }: Props) => {
-  const [token, setToken] = useState<string | null>(
-    localStorage.getItem("access")
-  );
+  const [token, setToken] = useState<string | null>(getAccessToken());
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,8 +33,8 @@ export const AuthProvider = ({ children }: Props) => {
     try {
       const response = await api.get("/users/me/");
       setUser(response.data);
-    } catch (error) {
-      console.error("Token inválido");
+    } catch {
+      // Si el token no se pudo renovar, el interceptor ya emitió SESSION_EXPIRED_EVENT.
       logout();
     } finally {
       setLoading(false);
@@ -41,13 +45,29 @@ export const AuthProvider = ({ children }: Props) => {
     fetchUser(token);
   }, [token]);
 
-  const login = async (newToken: string) => {
-    localStorage.setItem("access", newToken);
-    setToken(newToken);
+  // El interceptor de api.ts avisa cuando la sesión expiró y no se pudo renovar.
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, []);
+
+  const login = async (access: string, refresh: string) => {
+    setTokens(access, refresh);
+    setToken(access);
   };
 
   const logout = () => {
-    localStorage.removeItem("access");
+    // Invalida el refresh token en el servidor. Es de mejor esfuerzo: si falla
+    // (sin red, token ya vencido), la sesión local se cierra igual.
+    const refresh = getRefreshToken();
+    if (refresh) {
+      api.post("token/logout/", { refresh }).catch(() => undefined);
+    }
+    clearTokens();
     setToken(null);
     setUser(null);
   };
