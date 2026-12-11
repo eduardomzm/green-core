@@ -22,6 +22,12 @@ from rest_framework import status
 from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from .permissions import IsAdminUserRole
+from .validators import validar_username, validar_email
+from .throttles import RegistroIPThrottle
+from rest_framework_simplejwt.tokens import RefreshToken
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 from apps.reciclaje.models import MedallaAlumno
 from apps.reciclaje.serializers import MedallaAlumnoSerializer
 
@@ -160,19 +166,26 @@ class MeView(APIView):
                 user.avatar = avatar_url
 
 
+        errores = {}
+        contrasena_cambiada = False
+
         # Actualizar username
         if 'username' in data:
-            new_username = data['username'].strip()
-            if User.objects.exclude(pk=user.pk).filter(username=new_username).exists():
-                return Response({"username": ["Este nombre de usuario ya está en uso."]}, status=400)
-            user.username = new_username
+            new_username = str(data['username']).strip()
+            error = validar_username(new_username, excluir_pk=user.pk)
+            if error:
+                errores['username'] = [error]
+            else:
+                user.username = new_username
 
         # Actualizar email
         if 'email' in data:
-            new_email = data['email'].strip()
-            if User.objects.exclude(pk=user.pk).filter(email=new_email).exists():
-                return Response({"email": ["Este correo ya está en uso."]}, status=400)
-            user.email = new_email
+            new_email = str(data['email']).strip()
+            error = validar_email(new_email, excluir_pk=user.pk)
+            if error:
+                errores['email'] = [error]
+            else:
+                user.email = new_email
 
         # Cambiar contraseña
         if 'nueva_contrasena' in data:
@@ -181,22 +194,45 @@ class MeView(APIView):
             repetir = data.get('repetir_contrasena', '')
 
             if not user.check_password(current):
-                return Response({"contrasena_actual": ["La contraseña actual es incorrecta."]}, status=400)
-            if nueva != repetir:
-                return Response({"repetir_contrasena": ["Las contraseñas no coinciden."]}, status=400)
-            if len(nueva) < 6:
-                return Response({"nueva_contrasena": ["La contraseña debe tener al menos 6 caracteres."]}, status=400)
-            user.set_password(nueva)
+                errores['contrasena_actual'] = ["La contraseña actual es incorrecta."]
+            elif nueva != repetir:
+                errores['repetir_contrasena'] = ["Las contraseñas no coinciden."]
+            else:
+                try:
+                    # Aplica los mismos AUTH_PASSWORD_VALIDATORS que el resto de Django.
+                    validate_password(nueva, user=user)
+                except DjangoValidationError as e:
+                    errores['nueva_contrasena'] = list(e.messages)
+                else:
+                    user.set_password(nueva)
+                    contrasena_cambiada = True
 
         # Actualizar campos sociales (ahora en User directamente)
         if 'biografia' in data:
-            user.biografia = data['biografia']
-        if 'instagram' in data:
-            user.instagram = data['instagram']
-        if 'twitter' in data:
-            user.twitter = data['twitter']
+            biografia = str(data['biografia'] or '')
+            if len(biografia) > 500:
+                errores['biografia'] = ["La biografía no puede exceder 500 caracteres."]
+            else:
+                user.biografia = biografia
+        for campo in ('instagram', 'twitter'):
+            if campo in data:
+                valor = str(data[campo] or '').strip()
+                if len(valor) > 100:
+                    errores[campo] = ["Máximo 100 caracteres."]
+                else:
+                    setattr(user, campo, valor)
         if 'facebook' in data:
-            user.facebook = data['facebook']
+            facebook = str(data['facebook'] or '').strip()
+            if facebook:
+                try:
+                    URLValidator(schemes=['http', 'https'])(facebook)
+                except DjangoValidationError:
+                    errores['facebook'] = ["Ingresa una URL válida que empiece con http:// o https://."]
+            if 'facebook' not in errores:
+                user.facebook = facebook
+
+        if errores:
+            return Response(errores, status=400)
 
         user.save()
 
@@ -257,7 +293,23 @@ class MeView(APIView):
             "siguiendo_count": siguiendo_count,
             "total_depositos": total_depositos,
             "total_piezas": total_piezas,
+            # Al cambiar la contraseña se invalidan todos los tokens anteriores
+            # (CHECK_REVOKE_TOKEN); se entregan nuevos para no cerrar esta sesión.
+            **({"tokens": _emitir_tokens(user)} if contrasena_cambiada else {}),
         })
+
+
+def _emitir_tokens(user):
+    refresh = RefreshToken.for_user(user)
+    return {"access": str(refresh.access_token), "refresh": str(refresh)}
+
+
+def _carrera_de(usuario):
+    """Nombre de la carrera del alumno según su grupo, o "" si no tiene."""
+    ag = getattr(usuario, 'alumnogrupo', None)
+    if ag is None:
+        return ""
+    return ag.grupo.carrera.nombre
 
 
 class MisSeguidoresView(APIView):
@@ -267,13 +319,11 @@ class MisSeguidoresView(APIView):
         if request.user.role != 'ALUMNO':
             return Response({"detail": "Solo los alumnos tienen seguidores."}, status=403)
         
-        relaciones = ConexionUsuario.objects.filter(seguido=request.user).select_related('seguidor', 'seguidor__alumnoperfil')
+        relaciones = ConexionUsuario.objects.filter(seguido=request.user).select_related('seguidor', 'seguidor__alumnogrupo__grupo__carrera')
         data = []
         for rel in relaciones:
             seguidor = rel.seguidor
-            carrera = ""
-            if hasattr(seguidor, 'alumnoperfil') and seguidor.alumnoperfil.carrera:
-                carrera = seguidor.alumnoperfil.carrera.nombre
+            carrera = _carrera_de(seguidor)
                 
             data.append({
                 "username": seguidor.username,
@@ -281,7 +331,7 @@ class MisSeguidoresView(APIView):
                 "primer_apellido": seguidor.primer_apellido,
                 "avatar": seguidor.avatar,
                 "carrera": carrera,
-                "timestamp": rel.timestamp
+                "timestamp": rel.fecha_creacion
             })
             
         return Response(data)
@@ -293,13 +343,11 @@ class MisSiguiendoView(APIView):
         if request.user.role != 'ALUMNO':
             return Response({"detail": "Solo los alumnos siguen a otros."}, status=403)
             
-        relaciones = ConexionUsuario.objects.filter(seguidor=request.user).select_related('seguido', 'seguido__alumnoperfil')
+        relaciones = ConexionUsuario.objects.filter(seguidor=request.user).select_related('seguido', 'seguido__alumnogrupo__grupo__carrera')
         data = []
         for rel in relaciones:
             seguido = rel.seguido
-            carrera = ""
-            if hasattr(seguido, 'alumnoperfil') and seguido.alumnoperfil.carrera:
-                carrera = seguido.alumnoperfil.carrera.nombre
+            carrera = _carrera_de(seguido)
                 
             data.append({
                 "username": seguido.username,
@@ -307,7 +355,7 @@ class MisSiguiendoView(APIView):
                 "primer_apellido": seguido.primer_apellido,
                 "avatar": seguido.avatar,
                 "carrera": carrera,
-                "timestamp": rel.timestamp
+                "timestamp": rel.fecha_creacion
             })
             
         return Response(data)
@@ -457,20 +505,33 @@ class CarreraViewSet(viewsets.ModelViewSet):
     queryset = Carrera.objects.all()
     serializer_class = CarreraSerializer
 
+    def get_permissions(self):
+        # Cualquier usuario autenticado puede consultar carreras (filtros, estadísticas);
+        # solo el administrador puede crearlas, editarlas o borrarlas.
+        if self.action in ['list', 'retrieve']:
+            return [IsAuthenticated()]
+        return [IsAdminUserRole()]
+
 
 class AlumnoPerfilViewSet(viewsets.ModelViewSet):
+    # Contiene nivel, rachas y matrícula: solo el administrador puede tocarlo.
     queryset = AlumnoPerfil.objects.all()
     serializer_class = AlumnoPerfilSerializer
+    permission_classes = [IsAdminUserRole]
 
 
 class AlumnoGrupoViewSet(viewsets.ModelViewSet):
+    # La membresía de grupos se gestiona con los flujos de solicitud/aprobación;
+    # el CRUD directo queda restringido al administrador.
     queryset = AlumnoGrupo.objects.all()
     serializer_class = AlumnoGrupoSerializer
+    permission_classes = [IsAdminUserRole]
 
 
 class RegistroAlumnoView(APIView):
 
-    permission_classes = [AllowAny] 
+    permission_classes = [AllowAny]
+    throttle_classes = [RegistroIPThrottle]
 
     def post(self, request):
         serializer = RegistroAlumnoSerializer(data=request.data)
@@ -525,12 +586,10 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         """
-        Permisos: 'me' requiere estar autenticado. Todo lo demás requiere rol ADMIN, excepto
-        'list' que también lo puede hacer el OPERADOR para buscar alumnos.
+        Todo requiere rol ADMIN, excepto 'list', que también lo puede hacer el
+        OPERADOR para buscar alumnos. (El perfil propio vive en MeView: /users/me/.)
         """
-        if self.action == 'me':
-            return [IsAuthenticated()]
-        if self.action == 'list' and self.request.user.role == 'OPERADOR':
+        if self.action == 'list' and getattr(self.request.user, 'role', None) == 'OPERADOR':
             return [IsAuthenticated()]
         return [IsAdminUserRole()]
 
@@ -542,14 +601,6 @@ class UserViewSet(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return AdminUserManagementSerializer
         return UserSerializer
-
-    @action(detail=False, methods=['get'])
-    def me(self, request):
-        """
-        Devuelve los datos del propio usuario.
-        """
-        serializer = self.get_serializer(request.user)
-        return Response(serializer.data)
 
 class NotificacionViewSet(viewsets.ModelViewSet):
     serializer_class = NotificacionSerializer

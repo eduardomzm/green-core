@@ -273,7 +273,7 @@ export default function Perfil() {
                           type={showNew ? "text" : "password"}
                           value={form.nueva_contrasena}
                           onChange={e => setForm({ ...form, nueva_contrasena: e.target.value })}
-                          placeholder="Mín. 6 caracteres"
+                          placeholder="Mín. 8 caracteres"
                           className={`w-full px-4 py-2.5 pr-11 rounded-xl border text-sm outline-none transition-all focus:ring-2 bg-background/30 ${errors.nueva_contrasena ? 'border-red-300 focus:ring-red-100' : 'border-gray-200 focus:ring-primary/20 focus:border-primary'}`}
                         />
                         <button type="button" onClick={() => setShowNew(!showNew)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -351,7 +351,7 @@ export default function Perfil() {
               await refreshUser();
               setMsg({ text: "¡Avatar actualizado correctamente!", type: "success" });
               setTimeout(() => setMsg({ text: "", type: "" }), 3000);
-            } catch (err) {
+            } catch {
               setMsg({ text: "Error al guardar el avatar.", type: "error" });
             } finally {
               setSaving(false);

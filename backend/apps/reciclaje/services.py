@@ -97,7 +97,7 @@ def comprobar_asignaciones_pendientes():
     from django.utils import timezone
     from django.db import IntegrityError
 
-    now = timezone.now()
+    now = timezone.localtime()
     if now.month == 1:
         mes_evaluar = 12
         año_evaluar = now.year - 1

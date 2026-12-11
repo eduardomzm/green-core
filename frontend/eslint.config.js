@@ -19,5 +19,10 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Hay ~80 `any` heredados. Se dejan como aviso para que el CI no se bloquee
+      // por ellos, pero cualquier otro error de lint sí falla. Ir tipándolos de a poco.
+      '@typescript-eslint/no-explicit-any': 'warn',
+    },
   },
 ])

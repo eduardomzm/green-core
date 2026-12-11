@@ -30,7 +30,7 @@ export default function PerfilPublico() {
         setLoading(true);
         const data = await getPublicProfile(username);
         setProfile(data);
-      } catch (err) {
+      } catch {
         setError("Usuario no encontrado o perfil privado.");
       } finally {
         setLoading(false);

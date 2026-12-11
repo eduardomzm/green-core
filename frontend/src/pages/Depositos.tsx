@@ -133,7 +133,7 @@ const Depositos = () => {
       fetchHistory();
       
       setTimeout(() => setDepositoMsg({ text: "", type: "" }), 3000);
-    } catch (error: any) {
+    } catch {
       setDepositoMsg({ text: "Error al registrar el depósito.", type: "error" });
     }
   };

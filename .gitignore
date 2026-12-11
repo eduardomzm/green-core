@@ -17,6 +17,7 @@ env/
 # Variables de entorno
 .env
 .env.*
+!.env.example
 
 # Migraciones compiladas
 */migrations/__pycache__/
@@ -88,3 +89,9 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Salidas sueltas de builds/tests y scripts de depuración
+*_output.txt
+*errors.txt
+check_out.txt
+debug_*.py

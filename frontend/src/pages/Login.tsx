@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { useNavigate, Link } from "react-router-dom"; 
 import { loginRequest } from "../services/authService";
 import { useAuth } from "../hooks/useAuth";
@@ -20,13 +21,14 @@ const Login = () => {
 
     try {
       const data = await loginRequest(username, password);
-      console.log(data);
-
-      login(data.access); // guardar token en contexto
+      await login(data.access, data.refresh); // guardar tokens en contexto
       navigate("/dashboard");
     } catch (err) {
-      console.error(err);
-      setError("Credenciales incorrectas");
+      if (isAxiosError(err) && err.response?.status === 429) {
+        setError("Demasiados intentos. Espera un minuto antes de volver a intentarlo.");
+      } else {
+        setError("Credenciales incorrectas");
+      }
     }
   };
 
