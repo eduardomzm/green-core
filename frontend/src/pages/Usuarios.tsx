@@ -65,7 +65,7 @@ const Usuarios = () => {
       const data = await getUsers(params);
       setUsers(data.results);
       setTotalCount(data.count);
-    } catch (err) {
+    } catch {
       setError("No se pudo cargar la lista de usuarios.");
     } finally {
       setLoading(false);

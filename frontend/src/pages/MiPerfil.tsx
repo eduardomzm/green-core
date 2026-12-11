@@ -88,7 +88,7 @@ export default function MiPerfil() {
       await refreshUser();
       setMsg({ text: "¡Tu perfil ha sido actualizado correctamente!", type: "success" });
       setTimeout(() => setMsg({ text: "", type: "" }), 4000);
-    } catch (err: any) {
+    } catch {
       setMsg({ text: "Error al guardar los cambios.", type: "error" });
     } finally {
       setSaving(false);
@@ -621,7 +621,7 @@ export default function MiPerfil() {
                 type: "success"
               });
 
-            } catch (err) {
+            } catch {
               setMsg({
                 text: "Error al guardar el avatar",
                 type: "error"

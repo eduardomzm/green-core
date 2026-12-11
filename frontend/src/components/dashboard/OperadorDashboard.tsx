@@ -92,7 +92,7 @@ const OperadorDashboard = ({ data }: Props) => {
         // Opcional: Aquí podrías forzar una recarga de la página para actualizar las estadísticas
         // window.location.reload(); 
       }, 3000);
-    } catch (error: any) {
+    } catch {
       setDepositoMsg({ text: "Error al registrar el depósito.", type: "error" });
     }
   };

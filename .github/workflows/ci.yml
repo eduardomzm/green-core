@@ -48,7 +48,7 @@ jobs:
       - run: python manage.py test apps --noinput
 
   frontend:
-    name: Frontend (tipos y build)
+    name: Frontend (lint, tipos y build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,4 +61,5 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build

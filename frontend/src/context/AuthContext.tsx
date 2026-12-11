@@ -1,6 +1,7 @@
-import { createContext, useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { ReactNode } from "react";
-import type { AuthContextType, User } from "../types/auth.types";
+import type { User } from "../types/auth.types";
+import { AuthContext } from "./authContextObject";
 import api from "../services/api";
 import {
   SESSION_EXPIRED_EVENT,
@@ -9,8 +10,6 @@ import {
   getRefreshToken,
   setTokens,
 } from "../services/tokenStorage";
-
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 interface Props {
   children: ReactNode;

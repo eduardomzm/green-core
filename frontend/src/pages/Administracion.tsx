@@ -49,7 +49,7 @@ const Administracion = () => {
       setNiveles(niveles.map(n => n.id === id ? updated : n));
       setNivelMsg({ text: "¡Nivel actualizado!", type: "success" });
       setTimeout(() => setNivelMsg({ text: "", type: "" }), 3000);
-    } catch (error) {
+    } catch {
       setNivelMsg({ text: "Error al actualizar nivel.", type: "error" });
     }
   };
@@ -67,7 +67,7 @@ const Administracion = () => {
       setNiveles([...niveles, nuevo].sort((a, b) => a.nivel - b.nivel));
       setNivelMsg({ text: "¡Nuevo nivel creado!", type: "success" });
       setTimeout(() => setNivelMsg({ text: "", type: "" }), 3000);
-    } catch (error) {
+    } catch {
       setNivelMsg({ text: "Error al crear nivel.", type: "error" });
     }
   };
@@ -85,7 +85,7 @@ const Administracion = () => {
       setNiveles(niveles.filter(n => n.id !== id));
       setNivelMsg({ text: "¡Nivel eliminado!", type: "success" });
       setTimeout(() => setNivelMsg({ text: "", type: "" }), 3000);
-    } catch (error) {
+    } catch {
       setNivelMsg({ text: "Error al eliminar nivel.", type: "error" });
     }
   };
@@ -101,7 +101,7 @@ const Administracion = () => {
       setMaterialForm({ nombre: "", unidad: "pieza" });
 
       setTimeout(() => setMaterialMsg({ text: "", type: "" }), 3000);
-    } catch (error) {
+    } catch {
       setMaterialMsg({ text: "Error al crear material.", type: "error" });
     }
   };
@@ -120,7 +120,7 @@ const Administracion = () => {
       setCarreraForm({ nombre: "", abreviatura: "" });
 
       setTimeout(() => setCarreraMsg({ text: "", type: "" }), 3000);
-    } catch (error) {
+    } catch {
       setCarreraMsg({ text: "Error al crear la carrera.", type: "error" });
     }
   };
@@ -134,7 +134,7 @@ const Administracion = () => {
       setNotificationMsg({ text: "¡Notificación enviada a todos!", type: "success" });
       setNotificationForm({ titulo: "", mensaje: "", tipo: "INFO", enlace: "" });
       setTimeout(() => setNotificationMsg({ text: "", type: "" }), 3000);
-    } catch (error) {
+    } catch {
       setNotificationMsg({ text: "Error al enviar notificación.", type: "error" });
     }
   };

@@ -39,9 +39,7 @@ export default function Rankings() {
 
     const fetchData = async () => {
       try {
-        let result;
-
-        result = await getRankings(timeframe, timeframe === 'mensual' ? selectedMonth : undefined);
+        const result = await getRankings(timeframe, timeframe === 'mensual' ? selectedMonth : undefined);
         setData(result);
         setLastUpdated(new Date());
       } catch (error) {
