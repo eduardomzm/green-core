@@ -8,6 +8,18 @@ import Simulador from "./home/simulador";
 import Navbar from "../components/layout/Navbar";
 import logo from "../assets/img/logo.jpeg";
 
+// Partículas decorativas: se generan una sola vez al cargar el módulo. Si se
+// calcularan con Math.random() dentro del render, saltarían de posición cada vez
+// que el componente se vuelve a pintar.
+const PARTICULAS = Array.from({ length: 30 }, () => ({
+  subida: -200 - Math.random() * 200,
+  deriva: (Math.random() - 0.5) * 600,
+  duracion: 10 + Math.random() * 10,
+  retraso: Math.random() * 10,
+  top: 85 + Math.random() * 15,
+  left: Math.random() * 100,
+}));
+
 export const Landing = () => {
 
   return (
@@ -50,25 +62,25 @@ export const Landing = () => {
 
         {/* Partículas Flotantes Decorativas (Hojas y Destellos) */}
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-          {[...Array(30)].map((_, i) => (
+          {PARTICULAS.map((p, i) => (
             <motion.div
               key={i}
               animate={{
-                y: [0, -200 - Math.random() * 200],
-                x: [0, (Math.random() - 0.5) * 600],
+                y: [0, p.subida],
+                x: [0, p.deriva],
                 rotate: [0, 360],
                 opacity: [0, 0.6, 0]
               }}
               transition={{
-                duration: 10 + Math.random() * 10,
+                duration: p.duracion,
                 repeat: Infinity,
-                delay: Math.random() * 10,
+                delay: p.retraso,
                 ease: "linear"
               }}
               className="absolute"
               style={{
-                top: `${85 + Math.random() * 15}%`,
-                left: `${Math.random() * 100}%`,
+                top: `${p.top}%`,
+                left: `${p.left}%`,
               }}
             >
               {i % 2 === 0 ? <Leaf className="w-6 h-6 text-primary/50" /> : <Sparkles className="w-5 h-5 text-yellow-500/60" />}
