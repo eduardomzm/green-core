@@ -23,7 +23,7 @@ const RoleRoute = ({ roles, children, redirectByRole }: Props) => {
   const { user, loading } = useAuth();
 
   if (loading || !user) {
-    return <div className="p-8 text-gray-400 animate-pulse font-medium">Cargando...</div>;
+    return <p role="status" className="py-20 text-center text-gray-600">Cargando…</p>;
   }
 
   if (!roles.includes(user.role)) {

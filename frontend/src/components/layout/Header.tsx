@@ -1,15 +1,17 @@
 import { useState, useEffect, useRef } from "react";
-import { LogOut, Bell, Menu, Info, AlertTriangle, CheckCircle, Settings, Award, Search, X, User as UserIcon } from "lucide-react";
+import { LogOut, Bell, Menu, Info, AlertTriangle, CheckCircle, Settings, Award, Search, X } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { getNotificaciones, marcarComoLeida, marcarTodasComoLeidas } from "../../services/notificationService";
 import type { Notificacion } from "../../services/notificationService";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { NAVIGATION } from "../../config/navigation";
 import { buscarAlumnos } from "../../services/userService";
 import UserAvatar from "../common/UserAvatar";
 
 export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -98,11 +100,11 @@ export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
 
   const getIconForType = (tipo: string) => {
     switch (tipo) {
-      case 'SUCCESS': return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case 'WARNING': return <AlertTriangle className="w-5 h-5 text-yellow-500" />;
+      case 'SUCCESS': return <CheckCircle className="w-5 h-5 text-primary" />;
+      case 'WARNING': return <AlertTriangle className="w-5 h-5 text-accent" />;
       case 'SYSTEM': return <Settings className="w-5 h-5 text-gray-500" />;
-      case 'ACHIEVEMENT': return <Award className="w-5 h-5 text-orange-500" />;
-      default: return <Info className="w-5 h-5 text-blue-500" />;
+      case 'ACHIEVEMENT': return <Award className="w-5 h-5 text-accent" />;
+      default: return <Info className="w-5 h-5 text-secondary" />;
     }
   };
 
@@ -112,185 +114,160 @@ export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
     setShowResults(false);
   };
 
-  return (
-    <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-4 md:px-8 relative z-50">
-      
-      <div className="flex items-center gap-3">
-        <button 
-          onClick={onMenuClick}
-          className="lg:hidden p-2 -ml-2 text-gray-400 hover:text-black transition-colors rounded-lg hover:bg-gray-50"
-        >
-          <Menu className="w-5 h-5" strokeWidth={2} />
-        </button>
-        <h2 className="hidden sm:block text-xs font-bold text-gray-300 tracking-[0.2em] uppercase">
-          Panel de Control
-        </h2>
-      </div>
+  const seccion = pathname.startsWith("/dashboard/perfil/")
+    ? "Perfil de alumno"
+    : pathname === "/dashboard/perfil"
+      ? "Ajustes de la cuenta"
+      : NAVIGATION.find((n) => n.path === pathname && n.roles.includes(user?.role ?? ""))?.name ?? "";
 
-      {/* Search Bar - Center/Left Desktop */}
-      {user?.role !== "OPERADOR" && (
-        <div className="flex-1 max-w-md mx-4 hidden md:block relative px-4" ref={searchRef}>
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className={`w-4 h-4 transition-colors ${searchQuery ? 'text-primary' : 'text-gray-400 group-focus-within:text-primary'}`} />
-            </div>
+  return (
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-gray-200 bg-white px-4 md:px-8">
+      <button
+        type="button"
+        onClick={onMenuClick}
+        aria-label="Abrir menú"
+        aria-haspopup="dialog"
+        className="-ml-2 grid size-11 place-items-center rounded-lg text-gray-800 hover:bg-gray-100 lg:hidden"
+      >
+        <Menu className="size-6" />
+      </button>
+
+      <p className="truncate font-display text-lg font-semibold">{seccion}</p>
+
+      <div className="ml-auto flex items-center gap-1">
+        {user?.role !== "OPERADOR" && (
+          <div className="relative mr-2 hidden w-72 md:block lg:w-96" ref={searchRef}>
+            <Search className="pointer-events-none absolute inset-y-0 left-3 my-auto size-4 text-gray-500" aria-hidden="true" />
             <input
-              type="text"
-              className="block w-full pl-10 pr-10 py-2 bg-gray-50 border border-gray-100 rounded-xl text-sm placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200"
-              placeholder="Buscar alumnos por nombre o usuario..."
+              type="search"
+              aria-label="Buscar alumnos"
+              className="field pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
+              placeholder="Buscar alumnos"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => searchQuery.trim().length >= 2 && setShowResults(true)}
+              onKeyDown={(e) => e.key === "Escape" && setShowResults(false)}
             />
             {searchQuery && (
-              <button 
+              <button
+                type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                aria-label="Borrar búsqueda"
+                className="absolute inset-y-0 right-0 grid w-10 place-items-center text-gray-500 hover:text-gray-900"
               >
-                <X className="w-4 h-4" />
+                <X className="size-4" />
               </button>
             )}
+
+            {showResults && (
+              <div className="absolute inset-x-0 top-full mt-2 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg">
+                {isSearching ? (
+                  <p role="status" className="p-5 text-center text-gray-600">Buscando…</p>
+                ) : searchResults.length > 0 ? (
+                  <ul className="max-h-80 overflow-y-auto p-2">
+                    {searchResults.map((al) => (
+                      <li key={al.username}>
+                        <button
+                          type="button"
+                          onClick={() => handleResultClick(al.username)}
+                          className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-gray-100"
+                        >
+                          <span className="size-10 shrink-0 overflow-hidden rounded-full bg-gray-100">
+                            <UserAvatar avatar={al.avatar} />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold">{al.first_name} {al.primer_apellido}</span>
+                            <span className="block truncate text-sm text-gray-600">
+                              @{al.username}{al.carrera && `, ${al.carrera}`}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p role="status" className="p-5 text-center text-gray-600">
+                    Nadie coincide con “{searchQuery.trim()}”.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
+        )}
 
-          {/* Search Results Dropdown */}
-          {showResults && (
-            <div className="absolute top-full left-4 right-4 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-[100]">
-              {isSearching ? (
-                <div className="p-4 flex items-center justify-center gap-3 text-gray-500 text-sm italic">
-                  <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                  Buscando...
-                </div>
-              ) : searchResults.length > 0 ? (
-                <div className="max-h-80 overflow-y-auto">
-                  <div className="p-2 border-b border-gray-50 bg-gray-50/50">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-2">Alumnos encontrados</span>
-                  </div>
-                  {searchResults.map((al) => (
-                    <button
-                      key={al.username}
-                      onClick={() => handleResultClick(al.username)}
-                      className="w-full flex items-center gap-3 p-3 hover:bg-primary/5 transition-colors text-left group"
-                    >
-                      <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm border border-white group-hover:scale-110 transition-transform">
-                        <UserAvatar avatar={al.avatar} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-gray-900 truncate">
-                          {al.first_name} {al.primer_apellido}
-                        </p>
-                        <p className="text-xs text-gray-400 truncate flex items-center gap-1">
-                          @{al.username} 
-                          {al.carrera && (
-                            <>
-                              <span className="w-1 h-1 bg-gray-300 rounded-full mx-1"></span>
-                              <span className="text-primary/70 font-medium">{al.carrera}</span>
-                            </>
-                          )}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-8 text-center">
-                  <div className="bg-gray-50 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <UserIcon className="w-6 h-6 text-gray-300" />
-                  </div>
-                  <p className="text-sm font-medium text-gray-500">No se encontraron alumnos</p>
-                  <p className="text-xs text-gray-400 mt-1">Intenta con otro nombre o usuario</p>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="flex items-center gap-4">
-        
-        {/* Notification Container */}
-        <div className="relative" ref={dropdownRef}>
-          <button 
+        <div className="relative" ref={dropdownRef} onKeyDown={(e) => e.key === "Escape" && setShowDropdown(false)}>
+          <button
+            type="button"
             onClick={() => setShowDropdown(!showDropdown)}
-            className={`relative p-2 transition-colors rounded-full ${showDropdown ? 'bg-primary/10 text-primary' : 'text-gray-400 hover:text-black hover:bg-gray-50'}`}
+            aria-expanded={showDropdown}
+            aria-label={unreadCount > 0 ? `Notificaciones, ${unreadCount} sin leer` : "Notificaciones"}
+            className={`relative grid size-11 place-items-center rounded-lg ${showDropdown ? "bg-green-50 text-primary" : "text-gray-700 hover:bg-gray-100"}`}
           >
-            <Bell className="w-5 h-5" strokeWidth={2} />
+            <Bell className="size-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border border-white"></span>
+              <span className="absolute top-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-700 px-1 text-xs font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
           </button>
 
-          {/* Dropdown */}
           {showDropdown && (
-            <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-4 duration-200">
-              <div className="flex items-center justify-between p-4 bg-gray-50/50 border-b border-gray-100">
-                <h3 className="font-bold text-gray-900">Notificaciones</h3>
+            <div className="absolute -right-12 z-10 mt-2 w-[min(24rem,calc(100dvw-2rem))] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg sm:right-0">
+              <div className="flex items-center justify-between gap-4 border-b border-gray-200 px-4 py-3">
+                <h2 className="text-lg font-bold">Notificaciones</h2>
                 {unreadCount > 0 && (
-                  <button onClick={handleMarcarTodasLeidas} className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors">
-                    Marcar todas leídas
+                  <button type="button" onClick={handleMarcarTodasLeidas} className="rounded-md text-sm font-semibold text-primary underline-offset-4 hover:underline">
+                    Marcar todas como leídas
                   </button>
                 )}
               </div>
 
-              <div className="max-h-[400px] overflow-y-auto">
+              <div className="max-h-96 divide-y divide-gray-100 overflow-y-auto">
                 {notificaciones.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 text-sm">
-                    No tienes notificaciones
-                  </div>
+                  <p className="p-8 text-center text-gray-600">No tienes notificaciones.</p>
                 ) : (
-                  <div className="divide-y divide-gray-50">
-                    {notificaciones.map(n => {
-                      const Content = (
-                        <div 
-                          onClick={(e) => !n.leida && handleMarcarLeida(e, n.id)}
-                          className={`p-4 transition-colors hover:bg-gray-50 flex items-start gap-3 relative group cursor-pointer ${!n.leida ? 'bg-blue-50/30' : ''}`}
-                        >
-                          <div className={`mt-0.5 flex-shrink-0 ${!n.leida ? 'animate-bounce-slow' : ''}`}>
-                            {getIconForType(n.tipo)}
-                          </div>
-                          <div className="flex-1 min-w-0 pr-6">
-                            <p className={`text-sm ${!n.leida ? 'font-bold text-gray-900' : 'font-medium text-gray-700'}`}>
-                              {n.titulo}
-                            </p>
-                            <p className="text-xs text-gray-500 mt-1 line-clamp-2">
-                              {n.mensaje}
-                            </p>
-                            <p className="text-[10px] text-gray-400 mt-2 font-medium">
-                              {new Date(n.fecha_creacion).toLocaleDateString()} {new Date(n.fecha_creacion).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </p>
-                          </div>
-                          {!n.leida && (
-                            <div className="absolute top-6 right-5 w-1.5 h-1.5 bg-primary rounded-full group-hover:hidden"></div>
-                          )}
-                        </div>
+                  notificaciones.map(n => {
+                    const Content = (
+                      <>
+                        {getIconForType(n.tipo)}
+                        <span className="min-w-0 flex-1">
+                          <span className={`block ${n.leida ? "text-gray-700" : "font-semibold"}`}>{n.titulo}</span>
+                          <span className="mt-0.5 line-clamp-2 text-sm text-gray-600">{n.mensaje}</span>
+                          <span className="mt-1 block text-sm text-gray-500">
+                            {new Date(n.fecha_creacion).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </span>
+                        {!n.leida && <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-primary" role="img" aria-label="Sin leer" />}
+                      </>
+                    );
+                    const clase = `flex w-full items-start gap-3 p-4 text-left hover:bg-gray-50 ${n.leida ? "" : "bg-green-50"}`;
+
+                    if (n.enlace) {
+                      return (
+                        <Link to={n.enlace} key={n.id} className={clase} onClick={(e) => { if (!n.leida) handleMarcarLeida(e, n.id); else setShowDropdown(false); }}>
+                          {Content}
+                        </Link>
                       );
-
-                      if (n.enlace) {
-                        return (
-                          <Link to={n.enlace} key={n.id} onClick={() => setShowDropdown(false)}>
-                            {Content}
-                          </Link>
-                        );
-                      }
-
-                      return <div key={n.id}>{Content}</div>;
-                    })}
-                  </div>
+                    }
+                    return (
+                      <button type="button" key={n.id} className={clase} onClick={(e) => !n.leida && handleMarcarLeida(e, n.id)}>
+                        {Content}
+                      </button>
+                    );
+                  })
                 )}
               </div>
             </div>
           )}
         </div>
 
-        <div className="w-px h-4 bg-gray-200"></div>
-        <button 
+        <button
+          type="button"
           onClick={logout}
-          className="flex items-center gap-2 text-sm font-medium text-gray-400 hover:text-red-600 transition-colors group"
+          className="flex h-11 items-center gap-2 rounded-lg px-3 font-medium text-gray-700 hover:bg-gray-100"
         >
-          <LogOut className="w-4 h-4 group-hover:stroke-red-600" strokeWidth={2} />
-          <span className="hidden sm:inline">Salir</span>
+          <LogOut className="size-5" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">Salir</span>
         </button>
       </div>
     </header>

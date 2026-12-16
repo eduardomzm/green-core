@@ -1,66 +1,48 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { useId, type ReactNode } from "react";
+import { X } from "lucide-react";
+import Dialog from "./Dialog";
 
 interface ModalProps {
-  isOpen: boolean;
+  isOpen?: boolean;
   onClose: () => void;
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
+  /** Botones del pie. Por defecto, uno para cerrar. Con null no se dibuja. */
+  pie?: ReactNode;
+  /** Ancho máximo en rem */
+  ancho?: number;
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
-  // Close on Escape key
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [onClose]);
-
-  if (!isOpen) return null;
+/** Ventana con título, contenido desplazable y acciones al pie. */
+export const Modal = ({ isOpen = true, onClose, title, children, pie, ancho = 42 }: ModalProps) => {
+  const titleId = useId();
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity animate-in fade-in duration-300"
-        onClick={onClose}
-      ></div>
-
-      {/* Modal Container */}
-      <div className="relative bg-white w-full max-w-2xl max-h-[85vh] rounded-[2rem] shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-300 border border-gray-100">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-50 flex-shrink-0">
-          <h3 className="text-xl font-black text-textMain tracking-tight">
-            {title}
-          </h3>
-          <button 
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      labelledBy={titleId}
+      className={ancho >= 60 ? "[--dialog-width:60rem]" : ancho >= 42 ? "[--dialog-width:42rem]" : ancho >= 32 ? "[--dialog-width:32rem]" : "[--dialog-width:26rem]"}
+    >
+      <div className="flex max-h-[min(90dvh,100dvh-2rem)] flex-col">
+        <div className="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-3">
+          <h1 id={titleId} className="text-xl font-bold">{title}</h1>
+          <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-red-500 transition-all active:scale-90"
+            aria-label="Cerrar"
+            className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-900"
           >
-            <X className="w-5 h-5" strokeWidth={2.5} />
+            <X className="size-5" />
           </button>
         </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 custom-scrollbar">
-          <div className="prose prose-sm prose-green max-w-none text-gray-600 leading-relaxed">
-            {children}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 text-gray-700">{children}</div>
+        {pie !== null && (
+          <div className="flex flex-wrap justify-end gap-3 border-t border-gray-200 px-6 py-4">
+            {pie ?? <button type="button" onClick={onClose} className="btn btn-outline">Entendido</button>}
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className="p-6 border-t border-gray-50 flex justify-end flex-shrink-0">
-          <button 
-            onClick={onClose}
-            className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-colors shadow-sm active:scale-95"
-          >
-            Entendido
-          </button>
-        </div>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 };

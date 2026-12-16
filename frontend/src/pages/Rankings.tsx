@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { getRankings, type RankingsResponse, getMedallasDisponibles, hacerCorteMensual } from "../services/reciclajeService";
 import { useAuth } from "../hooks/useAuth";
-import { Award, Loader2, X } from "lucide-react";
+import { Award } from "lucide-react";
+import Alerta from "../components/common/Alerta";
+import { Modal } from "../components/common/Modal";
+import Opciones from "../components/common/Opciones";
 
-import RankingsHeader from "../pages/rankings/RankingsHeader";
-import RankingsFilters from "../pages/rankings/RankingsFilter";
 import TimeframeSelector from "../pages/rankings/TimeframeSelector";
 import StatsCards from "../pages/rankings/StatsCards";
 import ImpactoAmbiental from "../pages/rankings/ImpactoAmbientalP";
@@ -97,7 +98,7 @@ export default function Rankings() {
   const totalGrupos = data?.top_grupos?.length || 0;
 
   const materialTop =
-    data?.top_materiales?.[0]?.material__nombre || "N/A";
+    data?.top_materiales?.[0]?.material__nombre || "Sin datos";
 
   /* DATOS PARA LA GRÁFICA */
 
@@ -146,33 +147,57 @@ export default function Rankings() {
   })();
 
 
+  const sinEnlaces = user?.role === 'OPERADOR';
+
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-
-      <div className="flex flex-col sm:flex-row sm:justify-between items-stretch sm:items-start gap-4 sm:gap-0 w-full">
-        <div className="flex items-center gap-4">
-            <RankingsHeader lastUpdated={lastUpdated} />
-            {user?.role === 'ADMIN' && timeframe === 'mensual' && (
-                <button
-                    onClick={handleOpenCorte}
-                    className="flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md shadow-orange-500/20 transition-all hover:-translate-y-0.5"
-                >
-                    <Award className="w-4 h-4" />
-                    Generar Corte y Medallas
-                </button>
-            )}
-        </div>
-
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <Opciones
+          label="Clasificación"
+          valor={activeFilter}
+          onChange={setActiveFilter}
+          opciones={[
+            { valor: "alumnos", texto: "Alumnos" },
+            { valor: "grupos", texto: "Grupos" },
+            { valor: "carreras", texto: "Carreras" },
+            { valor: "materiales", texto: "Materiales" },
+          ]}
+        />
         <TimeframeSelector
           timeframe={timeframe}
           setTimeframe={setTimeframe}
           selectedMonth={selectedMonth}
           setSelectedMonth={setSelectedMonth}
         />
-
       </div>
 
-      {/* TARJETAS DE ESTADÍSTICAS */}
+      <section className="overflow-hidden rounded-3xl bg-forest text-white">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-6 md:px-8">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              {timeframe === "mensual" ? "Así terminó el mes" : "Así va la competencia"}
+            </h1>
+            <p className="mt-1 text-white/80">
+              Actualizado a las {lastUpdated.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}
+            </p>
+          </div>
+          {user?.role === 'ADMIN' && timeframe === 'mensual' && (
+            <button type="button" onClick={handleOpenCorte} className="on-dark btn btn-sun">
+              <Award className="size-5" aria-hidden="true" /> Entregar medallas
+            </button>
+          )}
+        </div>
+        {chartData.length > 0 ? (
+          <TopPodium data={chartData.slice(0, 3)} disableLinks={sinEnlaces} />
+        ) : (
+          <p className="px-6 py-16 text-center text-white/85">
+            {data ? "Nadie ha reciclado en este periodo." : "Cargando posiciones…"}
+          </p>
+        )}
+      </section>
+
+      <RankingList data={chartData.slice(3, 10)} startIndex={4} disableLinks={sinEnlaces} />
+
       <StatsCards
         totalPiezas={totalPiezas}
         totalAlumnos={totalAlumnos}
@@ -180,78 +205,43 @@ export default function Rankings() {
         materialTop={materialTop}
       />
 
-      {/* SECCIÓN UNIFICADA DEL RANKING */}
-      <div className="bg-white/50 backdrop-blur-sm p-4 sm:p-8 rounded-[2.5rem] shadow-sm border border-gray-100">
-        
-        <div className="flex flex-col items-center mb-8">
-            <h2 className="text-2xl font-black text-gray-800 mb-6">Tabla de Posiciones</h2>
-            <RankingsFilters
-            activeFilter={activeFilter}
-            setActiveFilter={setActiveFilter}
-            />
-        </div>
-
-        {/* TOP 3 RECICLADORES (PODIO DINÁMICO) */}
-        <TopPodium data={chartData.slice(0, 3)} disableLinks={user?.role === 'OPERADOR'} />
-
-        {/* LISTA DEL 4 AL 10 */}
-        <RankingList data={chartData.slice(3, 10)} startIndex={4} disableLinks={user?.role === 'OPERADOR'} />
-
-      </div>
-
-      {/* IMPACTO AMBIENTAL */}
       <ImpactoAmbiental totalPiezas={totalPiezas} />
 
-      {/* MODAL CORTE MENSUAL */}
       {showCorteModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2rem] p-8 max-w-md w-full shadow-2xl relative">
-            <button onClick={() => setShowCorteModal(false)} className="absolute top-6 right-6 text-gray-400 hover:text-gray-800 transition-colors">
-              <X className="w-5 h-5" />
-            </button>
-            <h2 className="text-2xl font-black text-gray-900 mb-2 flex items-center gap-2">
-              <Award className="w-6 h-6 text-orange-500" />
-              Corte Mensual
-            </h2>
-            <p className="text-sm text-gray-500 mb-6">Entrega medallas al Top 3 del mes de <strong>{selectedMonth}</strong>.</p>
-            
-            <div className="space-y-4 mb-8">
-                <label className="block text-sm font-bold text-gray-700">Selecciona la medalla a repartir:</label>
-                <select 
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all"
-                    value={selectedMedalla}
-                    onChange={(e) => setSelectedMedalla(e.target.value)}
-                >
-                    {medallas.map(m => (
-                        <option key={m.id} value={m.id}>{m.nombre} - {m.descripcion}</option>
-                    ))}
-                </select>
-                {medallas.length === 0 && <p className="text-xs text-red-500">No hay medallas disponibles creadas en la BD.</p>}
-            </div>
-
-            {corteMsg && (
-                <div className={`p-4 rounded-xl mb-6 text-sm font-bold ${corteMsg.includes('Error') ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-700 border border-green-100'}`}>
-                    {corteMsg}
-                </div>
-            )}
-
-            <div className="flex gap-4">
-                <button 
-                  onClick={() => setShowCorteModal(false)}
-                  className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
-                >Cancelar</button>
-                <button
-                  onClick={handleRealizarCorte}
-                  disabled={loadingCorte || medallas.length === 0}
-                  className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-                >
-                  {loadingCorte ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirmar"}
-                </button>
-            </div>
+        <Modal
+          onClose={() => setShowCorteModal(false)}
+          title="Entregar medallas"
+          ancho={32}
+          pie={
+            <>
+              <button type="button" onClick={() => setShowCorteModal(false)} className="btn btn-outline">Cerrar</button>
+              <button
+                type="button"
+                onClick={handleRealizarCorte}
+                disabled={loadingCorte || medallas.length === 0}
+                className="btn btn-primary"
+              >
+                {loadingCorte ? "Entregando…" : "Entregar"}
+              </button>
+            </>
+          }
+        >
+          <p>La medalla es para los tres primeros lugares de <strong>{selectedMonth}</strong>.</p>
+          <label htmlFor="corte-medalla" className="field-label mt-5">Medalla</label>
+          <select
+            id="corte-medalla"
+            className="field"
+            value={selectedMedalla}
+            onChange={(e) => setSelectedMedalla(e.target.value)}
+          >
+            {medallas.map(m => <option key={m.id} value={m.id}>{m.nombre}: {m.descripcion}</option>)}
+          </select>
+          <div className="mt-4 empty:hidden">
+            {medallas.length === 0 && <Alerta>No hay medallas registradas.</Alerta>}
+            {corteMsg && <Alerta tipo={corteMsg.includes('Error') ? 'error' : 'exito'}>{corteMsg}</Alerta>}
           </div>
-        </div>
+        </Modal>
       )}
-
     </div>
   );
 }

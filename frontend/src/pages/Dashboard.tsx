@@ -4,7 +4,9 @@ import { getMe } from "../services/userService";
 import type { DashboardResponse } from "../types/dashboard.types";
 import type { MeResponse } from "../types/user.types";
 import { getMetasSistema, type MetaSistema } from "../services/reciclajeService";
-import { Target } from "lucide-react";
+import Alerta from "../components/common/Alerta";
+import Material from "../components/common/Material";
+import Progreso from "../components/common/Progreso";
 
 import AdminDashboard from "../components/dashboard/AdminDashboard";
 import OperadorDashboard from "../components/dashboard/OperadorDashboard";
@@ -40,90 +42,44 @@ const Dashboard = () => {
   }, []);
 
   if (loading) {
-    return (
-      <div className="p-8 flex justify-center items-center min-h-screen">
-        <p className="text-gray-500 font-bold animate-pulse text-lg">Cargando tu panel de control...</p>
-      </div>
-    );
+    return <p role="status" className="py-20 text-center text-gray-600">Cargando tu panel…</p>;
   }
 
   if (!data || !user) {
-    return (
-      <div className="p-8">
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl font-bold border border-red-200">
-          Error cargando información. Por favor, recarga la página.
-        </div>
-      </div>
-    );
+    return <Alerta>No pudimos cargar tu información. Recarga la página para intentarlo de nuevo.</Alerta>;
   }
 
- return (
-    <div className="space-y-6">
-      
-      {/* Banner Minimalista de Bienvenida */}
-      <div className="bg-white p-6 rounded-2xl border border-gray-100 flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            ¡Hola, {user.username}!
-          </h1>
-          <p className="text-gray-500 text-sm mt-1">
-            Panel de control principal <span className="text-gray-300 mx-2">•</span> 
-            <span className="text-black font-semibold uppercase tracking-wider text-xs">{user.role}</span>
-          </p>
-        </div>
-      </div>
+  return (
+    <div className="space-y-8">
+      <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+        Hola, {user.first_name || user.username}
+      </h1>
 
-      {/* METAS GLOBALES PUBLICAS */}
+      {user.role === "ADMIN" && <AdminDashboard data={data} />}
+      {user.role === "OPERADOR" && <OperadorDashboard data={data} />}
+      {user.role === "ALUMNO" && <AlumnoDashboard data={data} user={user} />}
+      {user.role === "TUTOR" && <TutorDashboard data={data} />}
+
       {metas.length > 0 && (
-        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 p-6 rounded-3xl border border-emerald-100 mb-6 shadow-sm">
-          <h2 className="text-lg font-black text-emerald-800 mb-4 flex items-center gap-2">
-            <Target className="w-6 h-6 text-emerald-600" />
-            Metas Globales Activas
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <section aria-labelledby="metas-globales">
+          <h2 id="metas-globales" className="text-2xl font-bold">Metas de toda la universidad</h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {metas.map((m) => (
-              <div key={m.id} className="bg-white/80 backdrop-blur-sm p-5 rounded-2xl border border-emerald-200/50 flex flex-col justify-between hover:shadow-md transition-shadow">
-                <div>
-                  <span className="text-[10px] font-black tracking-widest text-emerald-600 uppercase mb-1 block">
-                    {m.material_nombre}
-                  </span>
-                  <h3 className="font-bold text-gray-800 leading-tight">
-                    {m.nombre}
-                  </h3>
+              <li key={m.id} className="card flex flex-col p-5">
+                <h3 className="text-lg font-bold">{m.nombre}</h3>
+                <Material nombre={m.material_nombre} className="mt-1 mb-5 text-gray-600" />
+                <div className="mt-auto">
+                  <Progreso valor={m.porcentaje} label={`Avance de ${m.nombre}`} />
+                  <p className="mt-2 flex justify-between text-gray-600 tabular-nums">
+                    <span>{m.actual.toLocaleString("es-MX")} de {m.cantidad_meta.toLocaleString("es-MX")}</span>
+                    <span className="font-semibold text-gray-900">{m.porcentaje}%</span>
+                  </p>
                 </div>
-                <div className="mt-4">
-                  <div className="flex justify-between text-[10px] font-bold text-emerald-600 mb-1.5 uppercase tracking-wider">
-                    <span>{m.actual.toLocaleString()} recolectados</span>
-                    <span>Meta: {m.cantidad_meta.toLocaleString()}</span>
-                  </div>
-                  <div className="w-full bg-emerald-100/50 rounded-full h-2 overflow-hidden border border-emerald-100">
-                    <div 
-                      className="bg-emerald-500 h-2 rounded-full transition-all duration-1000 ease-out relative"
-                      style={{ width: `${m.porcentaje}%` }}
-                    >
-                      <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
-                    </div>
-                  </div>
-                  <div className="mt-2 text-right">
-                    <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
-                      {m.porcentaje}%
-                    </span>
-                  </div>
-                </div>
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
-
-      {/* Renderizado de los sub-paneles por rol */}
-      <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-        {user.role === "ADMIN" && <AdminDashboard data={data} />}
-        {user.role === "OPERADOR" && <OperadorDashboard data={data} />}
-        {user.role === "ALUMNO" && <AlumnoDashboard data={data} user={user} />}
-        {user.role === "TUTOR" && <TutorDashboard data={data} />}
-      </div>
-
     </div>
   );
 };
