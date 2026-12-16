@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/bricolage-grotesque/wght.css";
 @import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/montserrat/wght.css";
 
 /*
  * Tokens de diseño de Green Core.
@@ -306,6 +307,62 @@ textarea:not([class*="border-red"]) {
   }
 }
 
+/*
+ * Marco del panel e Inicio: todo sale del logotipo. Su tipografía (Montserrat),
+ * su azul marino como tinta y líneas finas en lugar de tarjetas.
+ */
+.trazo {
+  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+
+  --color-textMain: #07384a;
+  --color-gray-50: #f4f7f8;
+  --color-gray-100: #e8eef0;
+  --color-gray-200: #dbe4e7;
+  --color-gray-300: #b7c6cc;
+  --color-gray-400: #667f89;
+  --color-gray-500: #55707b;
+  --color-gray-600: #496773;
+  --color-gray-700: #2d5060;
+  --color-gray-800: #163f4f;
+  --color-gray-900: #07384a;
+
+  font-family: var(--font-sans);
+  color: var(--color-textMain);
+
+  & :is(h1, h2, h3) {
+    font-weight: 500;
+  }
+
+  & .btn-primary:not(:disabled) {
+    background: var(--color-textMain);
+
+    &:hover {
+      background: #0d4d64;
+    }
+  }
+
+  & .tabla {
+    & :is(th, td):first-child {
+      padding-inline-start: 0;
+    }
+
+    & :is(th, td):last-child {
+      padding-inline-end: 0;
+    }
+
+    & th {
+      font-weight: 500;
+    }
+
+    & tbody tr td {
+      border-block-end: 1px solid var(--color-gray-200);
+    }
+  }
+}
+
 /* ---------- Movimiento: solo si la persona no pidió reducirlo ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -323,6 +380,13 @@ textarea:not([class*="border-red"]) {
   .bar-grow {
     animation: bar-grow 900ms var(--ease-out-soft) both;
     transform-origin: left;
+  }
+
+  /* Las piezas de las metas se llenan desde abajo */
+  .llenado {
+    animation: llenado 900ms var(--ease-out-soft) both;
+    transform-box: fill-box;
+    transform-origin: bottom;
   }
 
   /* Aparición ligada al scroll. Sin soporte, el contenido simplemente se ve. */
@@ -345,6 +409,10 @@ textarea:not([class*="border-red"]) {
 
 @keyframes bar-grow {
   from { scale: 0 1; }
+}
+
+@keyframes llenado {
+  from { scale: 1 0; }
 }
 
 @keyframes reveal {

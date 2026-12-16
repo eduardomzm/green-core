@@ -2,6 +2,8 @@ import type { DashboardResponse } from "../../types/dashboard.types";
 import { Link } from "react-router-dom";
 import UserAvatar from "../common/UserAvatar";
 import Material from "../common/Material";
+import Cifra from "./Cifra";
+import PiezaMeta from "./PiezaMeta";
 import Progreso from "../common/Progreso";
 import { nombreRol } from "../../utils/roles";
 
@@ -20,45 +22,40 @@ const AdminDashboard = ({ data }: Props) => {
   const faltan = Math.max(0, data.progreso.meta - data.progreso.actual);
 
   return (
-    <div className="space-y-8">
-      <div className="grid gap-4 *:min-w-0 lg:grid-cols-[1.3fr_1fr_1fr]">
-        <section className="flex flex-col rounded-3xl bg-forest p-6 text-white">
-          <h2 className="text-lg font-semibold text-white/85">Piezas recicladas</h2>
-          <p className="mt-2 font-display text-6xl font-bold tracking-tight">
-            {data.estadisticas.total_piezas.toLocaleString("es-MX")}
-          </p>
-          <p className="mt-auto flex flex-wrap gap-x-2 pt-5 text-white/85">
-            Lo que más llega: <Material nombre={data.estadisticas.material_top || "sin datos"} className="text-white" />
-          </p>
-        </section>
+    <div className="space-y-12">
+      <div className="grid items-center gap-12 *:min-w-0 lg:grid-cols-2">
+        <div className="space-y-10">
+          <Cifra titulo="Piezas recicladas" valor={data.estadisticas.total_piezas} principal>
+            <p className="mt-4 flex flex-wrap gap-x-2 text-gray-600">
+              Lo que más llega: <Material nombre={data.estadisticas.material_top || "sin datos"} className="text-gray-900" />
+            </p>
+          </Cifra>
+          <Cifra titulo="Alumnos participando" valor={alumnosActivos} resto={`de ${totalAlumnos.toLocaleString("es-MX")}`}>
+            <div className="mt-3 max-w-md">
+              <Progreso valor={porcentajeParticipacion} label="Participación de alumnos" barra="bg-[#2f9456]" />
+            </div>
+          </Cifra>
+        </div>
 
-        <section className="card flex flex-col p-6">
-          <h2 className="text-lg font-semibold text-gray-600">Alumnos participando</h2>
-          <p className="mt-2 font-display text-4xl font-bold tracking-tight">
-            {alumnosActivos} <span className="text-xl font-medium text-gray-500">de {totalAlumnos}</span>
-          </p>
-          <div className="mt-auto pt-5">
-            <Progreso valor={porcentajeParticipacion} label="Participación de alumnos" barra="bg-pet" />
-            <p className="mt-2 text-gray-600">{porcentajeParticipacion}% de la comunidad</p>
-          </div>
-        </section>
-
-        <section className="card flex flex-col p-6">
-          <h2 className="text-lg font-semibold text-gray-600">Meta global</h2>
-          <p className="mt-2 font-display text-4xl font-bold tracking-tight">{data.progreso.porcentaje}%</p>
-          <div className="mt-auto pt-5">
-            <Progreso valor={data.progreso.porcentaje} label="Avance de la meta global" barra="bg-carton" />
-            <p className="mt-2 text-gray-600">
-              {faltan > 0 ? `Faltan ${faltan.toLocaleString("es-MX")} piezas` : "Meta alcanzada"}
+        <section className="flex items-center gap-8">
+          <PiezaMeta porcentaje={data.progreso.porcentaje} label="Meta global" className="h-44 md:h-56" />
+          <div>
+            <h2 className="text-gray-600">Meta global</h2>
+            <p className="mt-1 text-4xl font-medium tracking-tight">{Math.floor(data.progreso.porcentaje)}%</p>
+            <p className="mt-2 tabular-nums">
+              {data.progreso.actual.toLocaleString("es-MX")} de {data.progreso.meta.toLocaleString("es-MX")} piezas
+            </p>
+            <p className="mt-1 text-gray-600">
+              {faltan > 0 ? `Faltan ${faltan.toLocaleString("es-MX")}` : "Meta alcanzada"}
             </p>
           </div>
         </section>
       </div>
 
-      <div className="grid gap-6 *:min-w-0 xl:grid-cols-2">
-        <section className="card overflow-hidden">
-          <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
-            <h2 className="text-xl font-bold">Últimos depósitos</h2>
+      <div className="grid gap-x-16 gap-y-12 *:min-w-0 xl:grid-cols-2">
+        <section>
+          <div className="flex items-center justify-between gap-4 pb-3">
+            <h2 className="text-xl">Últimos depósitos</h2>
             <Link to="/dashboard/depositos" className="enlace">Ver depósitos</Link>
           </div>
           <div className="overflow-x-auto">
@@ -87,9 +84,9 @@ const AdminDashboard = ({ data }: Props) => {
           </div>
         </section>
 
-        <section className="card overflow-hidden">
-          <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
-            <h2 className="text-xl font-bold">Cuentas nuevas</h2>
+        <section>
+          <div className="flex items-center justify-between gap-4 pb-3">
+            <h2 className="text-xl">Cuentas nuevas</h2>
             <Link to="/dashboard/usuarios" className="enlace">Ver usuarios</Link>
           </div>
           <div className="overflow-x-auto">

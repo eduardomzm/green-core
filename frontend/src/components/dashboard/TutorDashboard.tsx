@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import UserAvatar from "../common/UserAvatar";
 import Material from "../common/Material";
-import Progreso from "../common/Progreso";
+import Cifra from "./Cifra";
+import PiezaMeta from "./PiezaMeta";
 import type { DashboardResponse } from "../../types/dashboard.types";
 
 interface Props {
@@ -10,32 +11,26 @@ interface Props {
 
 const TutorDashboard = ({ data }: Props) => {
   return (
-    <div className="space-y-8">
-      <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
-        <section className="flex flex-col items-start rounded-3xl bg-forest p-6 text-white md:p-8">
-          <h2 className="text-lg font-semibold text-white/85">Tu grupo ha reciclado</h2>
-          <p className="mt-2 font-display text-6xl font-bold tracking-tight">
-            {data.estadisticas.total_piezas.toLocaleString("es-MX")}{" "}
-            <span className="text-2xl font-medium">piezas</span>
-          </p>
-          <Link to="/dashboard/mi-grupo" className="on-dark btn btn-sun mt-6">Ver mi grupo</Link>
-        </section>
+    <div className="space-y-12">
+      <div className="grid items-center gap-12 *:min-w-0 lg:grid-cols-2">
+        <Cifra titulo="Piezas que ha reciclado tu grupo" valor={data.estadisticas.total_piezas} principal>
+          <Link to="/dashboard/mi-grupo" className="btn btn-primary mt-8">Ver mi grupo</Link>
+        </Cifra>
 
-        <section className="card flex flex-col p-6 md:p-8">
-          <h2 className="text-lg font-semibold text-gray-600">Meta global</h2>
-          <p className="mt-2 font-display text-4xl font-bold tracking-tight">
-            {data.progreso.actual.toLocaleString("es-MX")}{" "}
-            <span className="text-xl font-medium text-gray-500">de {data.progreso.meta.toLocaleString("es-MX")} piezas</span>
-          </p>
-          <div className="mt-auto pt-6">
-            <Progreso valor={data.progreso.porcentaje} label="Avance de la meta global" barra="bg-carton" />
-            <p className="mt-2 text-gray-600">{data.progreso.porcentaje}% completado</p>
+        <section className="flex items-center gap-8">
+          <PiezaMeta porcentaje={data.progreso.porcentaje} label="Meta global" className="h-44 md:h-56" />
+          <div>
+            <h2 className="text-gray-600">Meta global</h2>
+            <p className="mt-1 text-4xl font-medium tracking-tight">{Math.floor(data.progreso.porcentaje)}%</p>
+            <p className="mt-2 tabular-nums">
+              {data.progreso.actual.toLocaleString("es-MX")} de {data.progreso.meta.toLocaleString("es-MX")} piezas
+            </p>
           </div>
         </section>
       </div>
 
-      <section className="card overflow-hidden">
-        <h2 className="px-6 pt-5 pb-3 text-xl font-bold">Últimos depósitos de tu grupo</h2>
+      <section>
+        <h2 className="pb-3 text-xl">Últimos depósitos de tu grupo</h2>
         <div className="overflow-x-auto">
           <table className="tabla">
             <thead>

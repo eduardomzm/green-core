@@ -24,7 +24,7 @@ export default function AuthLayout({ titulo, descripcion, children, pie }: AuthL
       <main className="flex flex-col px-5 py-8 sm:px-10 lg:min-h-dvh lg:px-16">
         <div className="mx-auto w-full max-w-md">
           <Link to="/home" className="inline-block rounded-lg text-2xl text-primary">
-            <Logo />
+            <Logo variante="completo" className="h-28" />
           </Link>
         </div>
 

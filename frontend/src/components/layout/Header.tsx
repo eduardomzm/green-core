@@ -121,7 +121,7 @@ export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
       : NAVIGATION.find((n) => n.path === pathname && n.roles.includes(user?.role ?? ""))?.name ?? "";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-gray-200 bg-white px-4 md:px-8">
+    <header className="trazo sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-gray-200 bg-white px-4 md:px-8">
       <button
         type="button"
         onClick={onMenuClick}
@@ -132,7 +132,8 @@ export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
         <Menu className="size-6" />
       </button>
 
-      <p className="truncate font-display text-lg font-semibold">{seccion}</p>
+      {/* En escritorio, Inicio ya lleva su propio título en la página */}
+      <p className={`truncate text-lg font-medium ${pathname === "/dashboard" ? "lg:hidden" : ""}`}>{seccion}</p>
 
       <div className="ml-auto flex items-center gap-1">
         {user?.role !== "OPERADOR" && (

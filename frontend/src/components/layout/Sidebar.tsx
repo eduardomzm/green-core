@@ -23,22 +23,24 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   });
 
   const claseEnlace = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-colors ${
-      isActive ? 'bg-white text-forest' : 'text-white/85 hover:bg-white/10 hover:text-white'
+    `relative flex min-h-11 items-center gap-3 rounded-lg px-3 transition-colors lg:min-h-10 ${
+      isActive
+        ? 'font-semibold text-gray-900 before:absolute before:inset-y-2 before:-left-3 before:w-1 before:rounded-r-full before:bg-[#2f9456]'
+        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
     }`;
 
   return (
-    <aside className="on-dark flex h-full flex-col bg-forest text-white">
-      <div className="flex h-16 shrink-0 items-center justify-between px-6">
+    <aside className="trazo flex h-full flex-col border-r border-gray-200 bg-white">
+      <div className="flex h-16 shrink-0 items-center justify-between px-5">
         <Link to="/dashboard" onClick={onClose} className="rounded-lg text-xl">
-          <Logo />
+          <Logo className="h-10" />
         </Link>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar menú"
-            className="-mr-3 grid size-11 place-items-center rounded-lg hover:bg-white/10"
+            className="-mr-3 grid size-11 place-items-center rounded-lg hover:bg-gray-100"
           >
             <X className="size-5" />
           </button>
@@ -50,7 +52,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
           {menuItems.map(({ path, name, icon: Icon }) => (
             <li key={path}>
               <NavLink to={path} end onClick={onClose} className={claseEnlace}>
-                <Icon className="size-5" strokeWidth={1.9} aria-hidden="true" />
+                <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
                 {name}
               </NavLink>
             </li>
@@ -59,14 +61,14 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
       </nav>
 
       {/* Perfil del usuario → navega a la configuración de la cuenta */}
-      <div className="border-t border-white/15 p-3">
+      <div className="border-t border-gray-200 p-3">
         <NavLink to="/dashboard/perfil" end onClick={onClose} className={claseEnlace}>
-          <span className="size-9 shrink-0 overflow-hidden rounded-full bg-white">
+          <span className="size-9 shrink-0 overflow-hidden rounded-full bg-gray-100">
             <UserAvatar avatar={user?.avatar} />
           </span>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate font-semibold">{user?.username}</span>
-            <span className="block text-sm font-normal opacity-80">{nombreRol(user?.role)}</span>
+            <span className="block text-sm font-normal text-gray-600">{nombreRol(user?.role)}</span>
           </span>
           <Settings className="size-4" aria-label="Ajustes de la cuenta" />
         </NavLink>

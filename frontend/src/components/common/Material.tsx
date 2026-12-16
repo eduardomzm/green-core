@@ -1,10 +1,11 @@
+import { tipoMaterial } from "../../utils/materiales";
+
+const COLOR = { pet: "bg-pet", lata: "bg-lata", carton: "bg-carton" };
+
 /** Color de cada material. Los que agregue un administrador usan un tono neutro. */
 const colorMaterial = (nombre?: string | null) => {
-  const n = (nombre ?? "").toLowerCase();
-  if (/pet|botella|pl[aá]stico/.test(n)) return "bg-pet";
-  if (/lata|aluminio|metal/.test(n)) return "bg-lata";
-  if (/cart[oó]n|papel/.test(n)) return "bg-carton";
-  return "bg-gray-400";
+  const tipo = tipoMaterial(nombre);
+  return tipo ? COLOR[tipo] : "bg-gray-400";
 };
 
 /** Nombre del material con su color, igual que en los botes. */

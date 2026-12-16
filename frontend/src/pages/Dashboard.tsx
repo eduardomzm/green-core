@@ -6,7 +6,7 @@ import type { MeResponse } from "../types/user.types";
 import { getMetasSistema, type MetaSistema } from "../services/reciclajeService";
 import Alerta from "../components/common/Alerta";
 import Material from "../components/common/Material";
-import Progreso from "../components/common/Progreso";
+import PiezaMeta from "../components/dashboard/PiezaMeta";
 
 import AdminDashboard from "../components/dashboard/AdminDashboard";
 import OperadorDashboard from "../components/dashboard/OperadorDashboard";
@@ -50,10 +50,8 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
-        Hola, {user.first_name || user.username}
-      </h1>
+    <div className="space-y-12 md:px-4">
+      <h1 className="sr-only text-3xl tracking-tight lg:not-sr-only lg:mb-8">Inicio</h1>
 
       {user.role === "ADMIN" && <AdminDashboard data={data} />}
       {user.role === "OPERADOR" && <OperadorDashboard data={data} />}
@@ -62,19 +60,21 @@ const Dashboard = () => {
 
       {metas.length > 0 && (
         <section aria-labelledby="metas-globales">
-          <h2 id="metas-globales" className="text-2xl font-bold">Metas de toda la universidad</h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 id="metas-globales" className="text-xl">Metas de toda la universidad</h2>
+          <ul className="mt-4 grid gap-x-16 border-t border-gray-200 lg:grid-cols-2">
             {metas.map((m) => (
-              <li key={m.id} className="card flex flex-col p-5">
-                <h3 className="text-lg font-bold">{m.nombre}</h3>
-                <Material nombre={m.material_nombre} className="mt-1 mb-5 text-gray-600" />
-                <div className="mt-auto">
-                  <Progreso valor={m.porcentaje} label={`Avance de ${m.nombre}`} />
-                  <p className="mt-2 flex justify-between text-gray-600 tabular-nums">
-                    <span>{m.actual.toLocaleString("es-MX")} de {m.cantidad_meta.toLocaleString("es-MX")}</span>
-                    <span className="font-semibold text-gray-900">{m.porcentaje}%</span>
-                  </p>
+              <li key={m.id} className="flex items-center gap-5 border-b border-gray-200 py-5">
+                <PiezaMeta porcentaje={m.porcentaje} material={m.material_nombre} label={`Avance de ${m.nombre}`} className="h-20" />
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold">{m.nombre}</h3>
+                  <Material nombre={m.material_nombre} className="mt-1 text-gray-600" />
                 </div>
+                <p className="text-right tabular-nums">
+                  <span className="block text-2xl font-medium">{Math.floor(m.porcentaje)}%</span>
+                  <span className="block text-sm text-gray-600">
+                    {m.actual.toLocaleString("es-MX")} de {m.cantidad_meta.toLocaleString("es-MX")}
+                  </span>
+                </p>
               </li>
             ))}
           </ul>

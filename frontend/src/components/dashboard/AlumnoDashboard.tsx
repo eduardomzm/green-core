@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
-import { Search, PartyPopper, Flame } from "lucide-react";
+import { Search, PartyPopper } from "lucide-react";
 import { triggerConfettiBurst } from "../../utils/confetti";
 import { Link } from "react-router-dom";
 import { buscarAlumnos } from "../../services/userService";
 import UserAvatar from "../common/UserAvatar";
 import Material from "../common/Material";
-import Progreso from "../common/Progreso";
+import Cifra from "./Cifra";
+import PiezaMeta from "./PiezaMeta";
 import type { DashboardResponse, DepositoHistorial } from "../../types/dashboard.types";
 
 interface Props {
@@ -73,17 +74,16 @@ const AlumnoDashboard = ({ data, user }: Props) => {
   const formatDateRange = (inicio: string, fin: string) => {
     const d1 = new Date(inicio + 'T00:00:00'); // Ensure local date
     const d2 = new Date(fin + 'T00:00:00');
-    const day1 = d1.getDate().toString().padStart(2, '0');
-    const day2 = d2.getDate().toString().padStart(2, '0');
-    // Abbreviated month in Spanish
-    const month = d1.toLocaleString('es-ES', { month: 'short' }).replace('.', '');
-    return `${day1}-${day2} ${month}`;
+    const mes = (d: Date) => d.toLocaleString('es-MX', { month: 'short' }).replace('.', '');
+    // Si la semana cruza de mes se nombran los dos: "30 nov-6 dic"
+    const primero = mes(d1) === mes(d2) ? `${d1.getDate()}` : `${d1.getDate()} ${mes(d1)}`;
+    return `${primero}-${d2.getDate()} ${mes(d2)}`;
   };
 
   const racha = data.racha_actual ?? user?.racha_actual ?? 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       {/* En pantallas anchas la búsqueda vive en el encabezado */}
       <div className="relative z-20 md:hidden">
         <Search className="pointer-events-none absolute top-0 left-3 h-11 w-4 text-gray-500" aria-hidden="true" />
@@ -113,65 +113,58 @@ const AlumnoDashboard = ({ data, user }: Props) => {
         )}
       </div>
 
-      <div className={`grid gap-4 ${metaAlumno ? "xl:grid-cols-[1.6fr_1fr]" : ""}`}>
-        {/* Racha del mes */}
-        <section className="rounded-3xl bg-forest p-6 text-white md:p-8">
-          <h2 className="text-lg font-semibold text-white/85">Racha de {getMonthName().toLowerCase()}</h2>
-          <p className="mt-1 font-display text-5xl font-bold tracking-tight">
-            {racha} {racha === 1 ? "semana" : "semanas"}
-          </p>
-          <p className="mt-2 text-white/85">Recicla al menos una vez por semana para no perderla.</p>
+      <div className="grid items-center gap-12 *:min-w-0 lg:grid-cols-2">
+        <div className="space-y-10">
+          <Cifra titulo="Tus piezas recicladas" valor={data.estadisticas.total_piezas} principal />
 
-          <ol className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {data.semanas_racha?.map((semana) => (
-              <li
-                key={semana.n_semana}
-                aria-current={semana.es_actual ? "date" : undefined}
-                className={`flex items-center gap-3 rounded-2xl p-3 sm:flex-col sm:items-start ${
-                  semana.activa
-                    ? "bg-sun text-forest-deep"
-                    : semana.es_actual
-                      ? "border-2 border-dashed border-sun"
-                      : "bg-white/10"
-                }`}
-              >
-                <Flame className={`size-7 ${semana.activa ? "fill-current" : "opacity-70"}`} aria-hidden="true" />
-                <span className="leading-tight">
-                  <span className="block font-semibold">{semana.es_actual ? "Esta semana" : `Semana ${semana.n_semana}`}</span>
-                  <span className="block text-sm">{formatDateRange(semana.inicio, semana.fin)}</span>
+          {/* Racha del mes: un tramo de línea por semana */}
+          <section>
+            <h2 className="text-gray-600">Racha de {getMonthName().toLowerCase()}</h2>
+            <p className="mt-1 text-2xl font-medium">{racha} {racha === 1 ? "semana seguida" : "semanas seguidas"}</p>
+            <ol className="mt-4 flex gap-2">
+              {data.semanas_racha?.map((semana) => (
+                <li key={semana.n_semana} aria-current={semana.es_actual ? "date" : undefined} className="min-w-0 flex-1">
+                  <span
+                    aria-hidden="true"
+                    className={`block h-2.5 rounded-full ${
+                      semana.activa ? "bg-[#2f9456]" : semana.es_actual ? "border-2 border-[#2f9456]" : "bg-gray-200"
+                    }`}
+                  />
+                  <span className={`mt-2 block text-sm ${semana.es_actual ? "font-semibold" : "text-gray-600"}`}>
+                    {formatDateRange(semana.inicio, semana.fin)}
+                  </span>
                   <span className="sr-only">{semana.activa ? "Cumplida" : "Sin depósitos"}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 text-sm text-gray-600">Entrega al menos una pieza por semana para no perderla</p>
+          </section>
+        </div>
 
         {/* Meta asignada por el tutor (si existe) */}
         {metaAlumno && (
-          <section className="card flex flex-col p-6 md:p-8">
-            <h2 className="text-lg font-semibold text-gray-600">Meta de tu tutor</h2>
-            <p className="mt-1 font-display text-4xl font-bold tracking-tight">
-              {metaAlumno.actual} <span className="text-xl font-medium text-gray-500">de {metaAlumno.cantidad_meta} {metaAlumno.material_unidad}s</span>
+        <section className="flex items-center gap-8">
+          <PiezaMeta porcentaje={metaAlumno.porcentaje} material={metaAlumno.material} label="Meta de tu tutor" className="h-44 md:h-56" />
+          <div>
+            <h2 className="text-gray-600">Meta de tu tutor</h2>
+            <p className="mt-1 text-4xl font-medium tracking-tight">{Math.floor(metaAlumno.porcentaje)}%</p>
+            <p className="mt-2 tabular-nums">
+              {metaAlumno.actual.toLocaleString("es-MX")} de {metaAlumno.cantidad_meta.toLocaleString("es-MX")} {metaAlumno.material_unidad}s
             </p>
-            <Material nombre={metaAlumno.material} className="mt-3" />
-            <div className="mt-auto pt-6">
-              <Progreso valor={metaAlumno.porcentaje} label="Avance de tu meta" barra="bg-carton" />
-              <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
-                <span className="text-gray-600">{metaAlumno.porcentaje}% completado</span>
-                {metaAlumno.porcentaje >= 100 && (
-                  <button type="button" onClick={() => triggerConfettiBurst()} className="btn btn-sun">
-                    <PartyPopper className="size-5" aria-hidden="true" /> Celebrar
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
+            <Material nombre={metaAlumno.material} className="mt-2" />
+            {metaAlumno.porcentaje >= 100 && (
+              <button type="button" onClick={() => triggerConfettiBurst()} className="btn btn-primary mt-5 flex">
+                <PartyPopper className="size-5" aria-hidden="true" /> Celebrar
+              </button>
+            )}
+          </div>
+        </section>
         )}
       </div>
 
-      <section className="card overflow-hidden">
-        <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-5 pb-3">
-          <h2 className="text-xl font-bold">Tus depósitos recientes</h2>
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-4 pb-3">
+          <h2 className="text-xl">Tus depósitos recientes</h2>
           <div className="flex flex-wrap gap-3">
             <input
               type="date"

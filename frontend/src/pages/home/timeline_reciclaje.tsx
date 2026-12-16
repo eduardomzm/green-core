@@ -9,28 +9,16 @@ const ETAPAS = [
 
 export default function TimelineReciclaje() {
   return (
-    <section id="timeline" className="bg-forest px-5 py-20 text-white md:px-8 md:py-28">
+    <section id="timeline" className="bg-[#07384a] px-5 py-20 text-white md:px-8 md:py-28">
       <div className="mx-auto max-w-7xl">
-        <h2 className="max-w-[20ch] text-4xl leading-tight font-bold tracking-tight md:text-5xl">
-          El viaje de lo que reciclas
-        </h2>
-        <ol className="mt-14 grid gap-y-10 md:grid-cols-4">
-          {ETAPAS.map(({ icono: Icono, titulo, texto }, i) => (
-            <li key={titulo} className="relative flex gap-5 md:block md:pr-8">
-              {/* Tramo que une cada etapa con la siguiente */}
-              {i < ETAPAS.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-14 -bottom-10 left-7 w-0.5 bg-green-400 md:top-7 md:right-0 md:bottom-auto md:left-14 md:h-0.5 md:w-auto"
-                />
-              )}
-              <span className="relative grid size-14 shrink-0 place-items-center rounded-full bg-sun text-forest-deep">
-                <Icono className="size-7" aria-hidden="true" />
-              </span>
-              <div className="md:mt-6">
-                <h3 className="text-2xl font-bold">{titulo}</h3>
-                <p className="mt-2 max-w-[34ch] text-lg text-white/85">{texto}</p>
-              </div>
+        <h2 className="max-w-[18ch] text-3xl leading-tight tracking-tight md:text-5xl md:leading-[1.1]">El viaje de lo que reciclas</h2>
+        {/* Una sola línea, del grosor del logotipo, recorre las cuatro etapas */}
+        <ol className="relative mt-12 space-y-10 pl-10 before:absolute before:inset-y-0 before:left-0 before:w-2.5 before:rounded-full before:bg-[#50a647] md:mt-20 md:grid md:grid-cols-4 md:gap-x-10 md:space-y-0 md:pt-12 md:pl-0 md:before:inset-x-0 md:before:top-0 md:before:bottom-auto md:before:h-2.5 md:before:w-auto">
+          {ETAPAS.map(({ icono: Icono, titulo, texto }) => (
+            <li key={titulo}>
+              <Icono className="size-8 text-[#8fd07f]" strokeWidth={2} aria-hidden="true" />
+              <h3 className="mt-4 text-xl font-semibold!">{titulo}</h3>
+              <p className="mt-2 max-w-[32ch] text-white/80">{texto}</p>
             </li>
           ))}
         </ol>

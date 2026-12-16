@@ -33,7 +33,7 @@ export default function MainLayout() {
 
       <div className="flex min-h-dvh min-w-0 flex-col">
         <Header onMenuClick={() => setSidebarOpen(true)} />
-        <main ref={mainRef} tabIndex={-1} className="flex-1 p-4 pb-16 outline-none! md:p-8">
+        <main ref={mainRef} tabIndex={-1} className={`flex-1 p-4 pb-16 outline-none! md:p-8 ${pathname === "/dashboard" ? "trazo bg-white" : ""}`}>
           <div key={pathname} className="page-enter mx-auto max-w-7xl">
             <Outlet />
           </div>

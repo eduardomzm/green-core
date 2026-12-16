@@ -1,44 +1,40 @@
-import { Bote, Pieza, type MaterialId } from "../../components/common/Materiales";
+import type { MaterialId } from "../../components/common/Materiales";
+import PiezaLinea from "../../components/common/PiezaLinea";
 
-const MATERIALES: { id: MaterialId; nombre: string; texto: string; fondo: string }[] = [
+const MATERIALES: { id: MaterialId; nombre: string; texto: string }[] = [
   {
     id: "pet",
     nombre: "Botellas PET",
     texto: "Se convierten en nuevos envases o en fibras textiles.",
-    fondo: "bg-pet-soft",
   },
   {
     id: "lata",
     nombre: "Latas",
     texto: "El aluminio se recicla una y otra vez sin perder sus propiedades.",
-    fondo: "bg-lata-soft",
   },
   {
     id: "carton",
     nombre: "Cartón",
     texto: "Vuelve como empaque nuevo y reduce la tala de árboles.",
-    fondo: "bg-carton-soft",
   },
 ];
+
+/** Compensa el aire del dibujo para que la línea empiece donde empieza el texto */
+const MARGEN: Record<MaterialId, string> = { pet: "md:-ml-4", lata: "md:-ml-3.5", carton: "md:-ml-2" };
 
 export default function Materiales() {
   return (
     <section id="materiales" className="px-5 py-20 md:px-8 md:py-28">
       <div className="mx-auto max-w-7xl">
-        <h2 className="text-4xl leading-tight font-bold tracking-tight md:text-5xl">
-          Tres materiales, tres botes
-        </h2>
-        <ul className="mt-12 grid gap-5 md:grid-cols-3">
+        <h2 className="max-w-[18ch] text-3xl leading-tight tracking-tight md:text-5xl md:leading-[1.1]">Tres materiales, tres botes</h2>
+        <ul className="mt-12 divide-gray-200 max-md:divide-y md:mt-16 md:grid md:grid-cols-3 md:divide-x">
           {MATERIALES.map((m) => (
-            <li key={m.id} className={`reveal flex flex-col overflow-hidden rounded-3xl ${m.fondo}`}>
-              <div className="p-6 md:p-8">
-                <h3 className="text-2xl font-bold">{m.nombre}</h3>
-                <p className="mt-2 max-w-[32ch] text-lg text-gray-800">{m.texto}</p>
+            <li key={m.id} className="flex items-center gap-8 py-8 md:block md:px-10 md:py-0 md:first:pl-0 md:last:pr-0">
+              <PiezaLinea material={m.id} className={`h-32 md:h-60 ${MARGEN[m.id]}`} />
+              <div className="md:mt-10">
+                <h3 className="text-2xl">{m.nombre}</h3>
+                <p className="mt-2 max-w-[30ch] text-lg text-gray-600">{m.texto}</p>
               </div>
-              <svg viewBox="0 0 200 190" className="mx-auto mt-auto h-64 w-full" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-                <g transform={`translate(${m.id === "carton" ? 66 : 76} 2) rotate(10 25 40)`}><Pieza material={m.id} /></g>
-                <g transform="translate(40 66)"><Bote material={m.id} /></g>
-              </svg>
             </li>
           ))}
         </ul>

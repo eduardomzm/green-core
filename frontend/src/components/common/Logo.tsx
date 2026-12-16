@@ -1,33 +1,59 @@
+import { useId } from "react";
+import { LETRAS, LINEA, SIMBOLO } from "./trazosLogo";
+
 interface LogoProps {
   className?: string;
-  /** Solo el símbolo, sin el nombre */
-  soloSimbolo?: boolean;
+  /** "horizontal" para barras, "completo" para el logo tal como fue diseñado */
+  variante?: "horizontal" | "completo" | "simbolo";
+  /** Una sola tinta, para fondos oscuros */
+  claro?: boolean;
 }
 
-/** Brote del logotipo de Green Core. Toma el color del texto que lo rodea. */
-export default function Logo({ className = "", soloSimbolo = false }: LogoProps) {
-  return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg
-        viewBox="0 0 48 42"
-        className="h-[1.35em] w-auto shrink-0"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden={soloSimbolo ? undefined : true}
-        role={soloSimbolo ? "img" : undefined}
-        aria-label={soloSimbolo ? "Green Core" : undefined}
-      >
-        <path d="M4 8c11-2 27-2 29 12 1 8-6 13-13 13C9 33 4 21 4 8Z" />
-        <path d="M13 17c8 6 20 5 25 22" />
-        <path d="M45 3c-9 1-14 8-11 15 2 4 7 4 9 0 2-5 0-9 2-15Z" />
-        <path d="M40 11c-3 5-5 14-2 28" />
+/** La altura se define con className (por ejemplo, "h-9"). */
+export default function Logo({ className = "h-9", variante = "horizontal", claro = false }: LogoProps) {
+  const id = useId();
+  const verde = claro ? "#fff" : `url(#${id})`;
+  const marino = claro ? "#fff" : "#07384a";
+
+  const degradado = !claro && (
+    <defs>
+      {/* Verdes del logo original, de izquierda a derecha */}
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="850" y1="0" x2="5150" y2="0">
+        <stop offset="0" stopColor="#1f8660" />
+        <stop offset="1" stopColor="#50a647" />
+      </linearGradient>
+    </defs>
+  );
+  const simbolo = <g fill={verde}>{SIMBOLO.map((d) => <path key={d.slice(0, 12)} d={d} />)}</g>;
+  const letras = <g fill={marino}>{LETRAS.map((d) => <path key={d.slice(0, 12)} d={d} />)}</g>;
+
+  if (variante === "horizontal") {
+    return (
+      <svg viewBox="0 0 1190 372" role="img" aria-label="Green Core" className={`w-auto shrink-0 ${className}`}>
+        {degradado}
+        <g transform="translate(-82 513) scale(0.1 -0.1)">{simbolo}</g>
+        <g transform="translate(423 310) scale(0.135 -0.135)">{letras}</g>
       </svg>
-      {!soloSimbolo && (
-        <span className="font-display font-bold leading-none tracking-tight">Green Core</span>
-      )}
-    </span>
+    );
+  }
+
+  return (
+    <svg
+      viewBox={variante === "simbolo" ? "78 28 442 366" : "30 28 545 496"}
+      role="img"
+      aria-label="Green Core"
+      className={`w-auto shrink-0 ${className}`}
+    >
+      {degradado}
+      <g transform="translate(0 546) scale(0.1 -0.1)">
+        {simbolo}
+        {variante === "completo" && (
+          <>
+            {letras}
+            <path d={LINEA} fill={claro ? "#fff" : "#2a8a68"} />
+          </>
+        )}
+      </g>
+    </svg>
   );
 }

@@ -8,7 +8,7 @@ export default function LegalLayout({ titulo, actualizado, children }: { titulo:
     <div className="min-h-dvh bg-white">
       <header className="border-b border-gray-200">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-3">
-          <Link to="/" aria-label="Green Core, inicio" className="rounded-lg"><Logo /></Link>
+          <Link to="/" aria-label="Green Core, inicio" className="rounded-lg"><Logo className="h-10" /></Link>
           <Link to="/registro" className="btn btn-outline">Crear cuenta</Link>
         </div>
       </header>

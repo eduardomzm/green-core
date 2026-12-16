@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Cifra from "./Cifra";
 import Alerta from "../common/Alerta";
 import MaterialColor from "../common/Material";
 import { triggerConfettiBurst } from "../../utils/confetti";
@@ -82,7 +83,7 @@ const OperadorDashboard = ({ data }: Props) => {
         cantidad: parseInt(depositoForm.cantidad) 
       });
       
-      setDepositoMsg({ text: "¡Depósito registrado con éxito! ", type: "success" });
+      setDepositoMsg({ text: "Depósito registrado", type: "success" });
       triggerConfettiBurst();
       setDepositoForm({ material_id: "", cantidad: "" });
       setMatriculaBusqueda("");
@@ -103,9 +104,9 @@ const OperadorDashboard = ({ data }: Props) => {
   }
 
   return (
-    <div className="grid items-start gap-6 *:min-w-0 xl:grid-cols-[1.5fr_1fr]">
-      <section className="card p-6 md:p-8">
-        <h2 className="text-2xl font-bold">Nuevo depósito</h2>
+    <div className="grid items-start gap-12 *:min-w-0 lg:grid-cols-2 lg:gap-16">
+      <section>
+        <h2 className="text-xl">Nuevo depósito</h2>
 
         <form
           className="mt-6 space-y-6"
@@ -177,20 +178,14 @@ const OperadorDashboard = ({ data }: Props) => {
         </form>
       </section>
 
-      <div className="space-y-6">
-        <dl className="grid grid-cols-2 rounded-3xl bg-forest p-6 text-white">
-          <div className="flex flex-col-reverse justify-end">
-            <dt className="text-white/85">depósitos registrados por ti</dt>
-            <dd className="font-display text-5xl font-bold tracking-tight">{data.estadisticas.total_depositos.toLocaleString("es-MX")}</dd>
-          </div>
-          <div className="flex flex-col-reverse justify-end pl-4">
-            <dt className="text-white/85">piezas recibidas</dt>
-            <dd className="font-display text-5xl font-bold tracking-tight">{data.estadisticas.total_piezas.toLocaleString("es-MX")}</dd>
-          </div>
-        </dl>
+      <div className="space-y-10">
+        <div className="grid grid-cols-2 gap-6">
+          <Cifra titulo="Piezas recibidas" valor={data.estadisticas.total_piezas} />
+          <Cifra titulo="Depósitos tuyos" valor={data.estadisticas.total_depositos} />
+        </div>
 
-        <section className="card overflow-hidden">
-          <h2 className="px-6 pt-5 pb-3 text-xl font-bold">Últimos registros</h2>
+        <section>
+          <h2 className="pb-3 text-xl">Últimos registros</h2>
           <div className="overflow-x-auto">
             <table className="tabla">
               <thead>
