@@ -1,109 +1,66 @@
-import { Recycle, FileText, Trophy } from "lucide-react";
-import { motion } from "framer-motion";
+const PASOS = [
+  {
+    titulo: "Lleva tus piezas",
+    texto: "Junta botellas PET, latas o cartón y llévalas a los puntos de acopio de la universidad.",
+  },
+  {
+    titulo: "Registra tu aporte",
+    texto: "Un operador de Green Core cuenta tus piezas y las registra a tu nombre en el sistema.",
+  },
+  {
+    titulo: "Sube en el ranking",
+    texto: "Tus piezas suman a tu historial, a tu grupo y a tu carrera. El ranking decide a los ganadores.",
+  },
+];
+
+/** Ejemplo ilustrativo de la tabla de posiciones. */
+const EJEMPLO = [
+  { puesto: 1, carrera: "Biotecnología", piezas: 486, ancho: "100%" },
+  { puesto: 2, carrera: "Software", piezas: 451, ancho: "93%" },
+  { puesto: 3, carrera: "Administración", piezas: 372, ancho: "77%" },
+];
 
 export default function ComoFunciona() {
-
-    return (
-
-    <section id="funciona" className="py-24 px-8 max-w-7xl mx-auto">
-
-        <div className="text-center mb-20">
-            <h3 className="text-4xl font-bold text-primary">
-            ¿Cómo funciona Green Core?
-            </h3>
-
-            <p className="opacity-70 mt-4 text-lg">
-            Tres simples pasos para generar un gran impacto.
-            </p>
+  return (
+    <section id="funciona" className="bg-gray-50 px-5 py-20 md:px-8 md:py-28">
+      <div className="mx-auto grid max-w-7xl *:min-w-0 gap-16 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+        <div>
+          <h2 className="max-w-[18ch] text-3xl leading-tight tracking-tight md:text-5xl md:leading-[1.1]">Del bote al ranking en tres pasos</h2>
+          <ol className="mt-12 space-y-10">
+            {PASOS.map((p, i) => (
+              <li key={p.titulo} className="grid grid-cols-[3rem_1fr]">
+                <span aria-hidden="true" className="text-4xl leading-8 font-medium text-primary">{i + 1}</span>
+                <div>
+                  <h3 className="text-xl leading-8 font-semibold!">{p.titulo}</h3>
+                  <p className="mt-1 max-w-[46ch] text-lg text-gray-600">{p.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-
-            {/* Tarjeta 1 */}
-            <motion.div 
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-            >
-            <div className="bg-white p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 text-center
-            transform transition-all duration-500 hover:scale-105 hover:-translate-y-2 relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-primary transition-all duration-500 group-hover:h-2"></div>
-
-            <div className="w-20 h-20 mx-auto bg-green-50 rounded-2xl flex items-center justify-center text-primary mb-6 transition-transform duration-500 group-hover:rotate-6 relative z-10">
-                <div className="absolute inset-0 bg-primary/20 rounded-2xl scale-0 group-hover:animate-ping opacity-50 z-0"></div>
-                <Recycle className="w-10 h-10 relative z-10" strokeWidth={1.5} />
-            </div>
-
-            <h4 className="text-2xl font-bold mb-3 text-textMain relative z-10">
-                1. Lleva tus piezas
-            </h4>
-
-            <p className="text-gray-500 text-base leading-relaxed">
-                Recolecta botellas PET, latas o cartón y llévalos a los puntos de acopio de la universidad.
-            </p>
-
-            </div>
-            </motion.div>
-
-            {/* Tarjeta 2 */}
-            <motion.div 
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-            >
-            <div className="bg-white p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 text-center
-            transform transition-all duration-500 hover:scale-105 hover:-translate-y-2 relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-secondary transition-all duration-500 group-hover:h-2"></div>
-
-            <div className="w-20 h-20 mx-auto bg-blue-50 rounded-2xl flex items-center justify-center text-secondary mb-6 transition-transform duration-500 group-hover:scale-110 relative z-10">
-                <div className="absolute inset-0 bg-secondary/20 rounded-2xl scale-0 group-hover:animate-ping opacity-50 z-0"></div>
-                <FileText className="w-10 h-10 relative z-10" strokeWidth={1.5} />
-            </div>
-
-            <h4 className="text-2xl font-bold mb-3 text-textMain relative z-10">
-                2. Registra tu aporte
-            </h4>
-
-            <p className="text-gray-500 text-base leading-relaxed">
-                Acércate a un Operador Green Core. Él registrará la cantidad exacta de piezas a tu nombre en el sistema.
-            </p>
-
-            </div>
-            </motion.div>
-
-            {/* Tarjeta 3 */}
-            <motion.div 
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.6, delay: 0.5 }}
-            >
-            <div className="bg-white p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 text-center
-            transform transition-all duration-500 hover:scale-105 hover:-translate-y-2 relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-accent transition-all duration-500 group-hover:h-2"></div>
-
-            <div className="w-20 h-20 mx-auto bg-orange-50 rounded-2xl flex items-center justify-center text-accent mb-6 transition-transform duration-500 group-hover:-rotate-6 relative z-10">
-                <div className="absolute inset-0 bg-accent/20 rounded-2xl scale-0 group-hover:animate-ping opacity-50 z-0"></div>
-                <Trophy className="w-10 h-10 relative z-10" strokeWidth={1.5} />
-            </div>
-
-            <h4 className="text-2xl font-bold mb-3 text-textMain relative z-10">
-                3. Sube en el Ranking
-            </h4>
-
-            <p className="opacity-80 text-lg">
-                Tus piezas se suman a tu historial personal, al de tu grupo y al de tu carrera para definir a los ganadores.
-            </p>
-
-            </div>
-            </motion.div>
-
-        </div>
-
+        <figure className="self-end">
+          <p className="text-gray-600">Ranking de carreras</p>
+          <ol className="mt-3 border-t border-gray-300">
+            {EJEMPLO.map((e) => (
+              <li key={e.carrera} className="border-b border-gray-300 py-5">
+                <div className="flex items-baseline gap-2 sm:gap-4">
+                  <span className={`w-8 font-medium ${e.puesto === 1 ? "text-5xl" : "text-2xl"}`}>{e.puesto}</span>
+                  <span className={e.puesto === 1 ? "text-xl font-medium sm:text-2xl" : "text-lg"}>{e.carrera}</span>
+                  <span className="ml-auto text-right text-gray-600 sm:whitespace-nowrap tabular-nums">{e.piezas} piezas</span>
+                </div>
+                <div className="mt-3 h-2.5 rounded-full bg-gray-200" aria-hidden="true">
+                  <div
+                    className={`h-full rounded-full ${e.puesto === 1 ? "bg-[#2f9456]" : "bg-gray-300"}`}
+                    style={{ width: e.ancho }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+          <figcaption className="mt-3 text-sm text-gray-600">Ejemplo de la tabla de posiciones</figcaption>
+        </figure>
+      </div>
     </section>
-
-    );
-
+  );
 }

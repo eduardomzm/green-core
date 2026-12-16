@@ -6,7 +6,7 @@ interface Props {
   alt?: string;
 }
 
-export default function UserAvatar({ avatar, className = "w-full h-full object-cover", alt = "Avatar" }: Props) {
+export default function UserAvatar({ avatar, className = "w-full h-full object-cover", alt = "" }: Props) {
   return (
     <img 
       src={getAvatarUrl(avatar)} 

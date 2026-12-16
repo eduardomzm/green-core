@@ -1,5 +1,7 @@
 import { useState, useCallback } from "react";
-import { RotateCcw, User, Eye, Shirt, Sparkles } from "lucide-react";
+import { Shuffle } from "lucide-react";
+import { Modal } from "../common/Modal";
+import Opciones from "../common/Opciones";
 
 interface Props {
     onSave: (url: string) => void;
@@ -154,6 +156,60 @@ const ACCESSORIES_OPTIONS = [
     { id: "wayfarers", label: "Wayfarers" },
 ];
 
+const PARTES = [
+    { valor: "cabeza", texto: "Cabeza" },
+    { valor: "rostro", texto: "Rostro" },
+    { valor: "ropa", texto: "Ropa" },
+    { valor: "accesorios", texto: "Accesorios" },
+];
+
+interface GrupoProps {
+    titulo: string;
+    valor: string;
+    onChange: (id: string) => void;
+}
+
+const Estilos = ({ titulo, valor, onChange, opciones }: GrupoProps & { opciones: { id: string; label: string }[] }) => (
+    <fieldset>
+        <legend className="mb-3 text-lg font-bold text-gray-900">{titulo}</legend>
+        <div className="flex flex-wrap gap-2">
+            {opciones.map((o) => (
+                <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={valor === o.id}
+                    onClick={() => onChange(o.id)}
+                    className={`min-h-10 rounded-xl border px-3 font-medium transition-colors ${valor === o.id
+                        ? "border-primary bg-primary text-white"
+                        : "border-gray-300 bg-white text-gray-800 hover:bg-gray-100"
+                        }`}
+                >
+                    {o.label}
+                </button>
+            ))}
+        </div>
+    </fieldset>
+);
+
+const Colores = ({ titulo, valor, onChange, opciones }: GrupoProps & { opciones: { id: string; hex: string }[] }) => (
+    <fieldset>
+        <legend className="mb-3 text-lg font-bold text-gray-900">{titulo}</legend>
+        <div className="flex flex-wrap gap-3">
+            {opciones.map((c, i) => (
+                <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={valor === c.id}
+                    aria-label={`${titulo}, opción ${i + 1}`}
+                    onClick={() => onChange(c.id)}
+                    className={`size-11 rounded-full border border-black/20 ${valor === c.id ? "ring-3 ring-primary ring-offset-2" : ""}`}
+                    style={{ backgroundColor: c.hex }}
+                />
+            ))}
+        </div>
+    </fieldset>
+);
+
 const getRandomItem = (arr: any[]) => arr[Math.floor(Math.random() * arr.length)].id;
 
 export default function AvatarGenerator({ onSave, onClose, initialAvatar }: Props) {
@@ -229,279 +285,55 @@ export default function AvatarGenerator({ onSave, onClose, initialAvatar }: Prop
     const avatarUrl = buildAvatarUrl();
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-md overflow-hidden text-[#475569]">
-            {/* MODAL GRANDE */}
-            <div className="bg-[#f8fafc] w-[1150px] h-[750px] rounded-[32px] flex overflow-hidden shadow-2xl relative font-sans border border-[#e2e8f0]">
-
-                {/* IZQUIERDA PREVIEW */}
-                <div className="w-[38%] flex flex-col items-center justify-center bg-white border-r border-[#e2e8f0] p-10 relative">
-                    <div className="w-[380px] h-[380px] rounded-full overflow-hidden border-[12px] border-[#f1f5f9] bg-[#eafdff] flex items-center justify-center relative shadow-inner transition-all duration-500">
-                        <img
-                            src={avatarUrl}
-                            className="w-[110%] h-[110%] object-cover absolute top-2 transition-transform duration-300 transform hover:scale-105"
-                            alt="Avatar SVG"
-                        />
+        <Modal
+            onClose={onClose}
+            title="Diseña tu avatar"
+            ancho={60}
+            pie={
+                <>
+                    <button type="button" onClick={onClose} className="btn btn-outline">Descartar</button>
+                    <button type="button" onClick={() => onSave(avatarUrl)} className="btn btn-primary">Guardar avatar</button>
+                </>
+            }
+        >
+            <div className="grid gap-6 md:grid-cols-[14rem_1fr] md:gap-8">
+                <div className="flex items-center gap-5 self-start max-md:border-b max-md:border-gray-200 max-md:pb-5 md:sticky md:top-0 md:flex-col">
+                    <div className="size-28 shrink-0 overflow-hidden rounded-3xl bg-sky md:size-56">
+                        <img src={avatarUrl} className="size-full object-cover" alt="Vista previa de tu avatar" />
                     </div>
-
-                    <button
-                        onClick={handleRandomize}
-                        className="mt-10 flex items-center gap-3 bg-[#f1f5f9] text-[#64748b] hover:text-[#45b29d] hover:bg-[#eafdff] px-6 py-3 rounded-full transition-all font-semibold shadow-sm border border-[#e2e8f0]"
-                    >
-                        <RotateCcw size={18} className="text-[#45b29d]" />
-                        Crear Uno Aleatorio
+                    <button type="button" onClick={handleRandomize} className="btn btn-outline">
+                        <Shuffle className="size-5" aria-hidden="true" /> Al azar
                     </button>
                 </div>
 
-                {/* DERECHA CONFIG */}
-                <div className="w-[62%] p-12 flex flex-col bg-white overflow-hidden relative">
-                    <h2 className="text-3xl font-extrabold mb-8 flex items-center gap-3 text-[#1e293b]">
-                        <div className="w-10 h-10 rounded-full bg-[#f1f5f9] flex items-center justify-center shadow-sm">
-                            <Sparkles className="text-[#45b29d]" size={20} />
-                        </div>
-                        Diseña tu Avatar
-                    </h2>
+                <div className="min-w-0 space-y-7 md:min-h-[26rem]">
+                    <Opciones label="Parte del avatar" opciones={PARTES} valor={tab} onChange={setTab} />
 
-                    {/* TABS */}
-                    <div className="flex border-b border-[#e2e8f0] mb-8 gap-10 text-[#64748b]">
-                        {[
-                            { id: "cabeza", label: "Cabeza", icon: <User size={18} /> },
-                            { id: "rostro", label: "Rostro", icon: <Eye size={18} /> },
-                            { id: "ropa", label: "Ropa", icon: <Shirt size={18} /> },
-                            { id: "accesorios", label: "Accesorios", icon: <Sparkles size={18} /> }
-                        ].map((t) => (
-                            <button
-                                key={t.id}
-                                onClick={() => setTab(t.id)}
-                                className={`flex items-center gap-2 pb-4 text-[15px] font-bold border-b-[3px] transition-all px-2 ${tab === t.id
-                                    ? "text-[#45b29d] border-[#45b29d]"
-                                    : "border-transparent hover:text-[#334155] hover:border-[#cbd5e1]"
-                                    }`}
-                            >
-                                {t.icon}
-                                {t.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* CONTENIDO CON SCROLL */}
-                    <div className="flex-1 overflow-y-auto pr-8 custom-scrollbar space-y-10 pb-20">
-
-                        {/* CABEZA */}
-                        {tab === "cabeza" && (
-                            <>
-                                <div>
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase flex items-center gap-2">
-                                        Estilos de Cabello
-                                    </h3>
-                                    <div className="grid grid-cols-5 gap-y-4 gap-x-3">
-                                        {HAIR_OPTIONS.map((h) => (
-                                            <button
-                                                key={h.id}
-                                                onClick={() => setTop(h.id)}
-                                                className={`text-[12px] font-semibold text-center px-2 py-3 transition-all outline-none rounded-[16px] border-2 ${top === h.id
-                                                    ? "text-[#45b29d] border-[#45b29d] bg-[#f0f9fa] shadow-sm transform scale-[1.02]"
-                                                    : "text-[#64748b] border-[#f1f5f9] bg-white hover:border-[#cbd5e1] hover:text-[#45b29d]"
-                                                    }`}
-                                            >
-                                                {h.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="mt-8">
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Color de Cabello</h3>
-                                    <div className="grid grid-cols-5 gap-4 w-[90%]">
-                                        {HAIR_COLORS.map((c) => (
-                                            <button
-                                                key={c.id}
-                                                onClick={() => setTopColor(c.id)}
-                                                title={c.id}
-                                                className={`h-11 rounded-2xl transition-all border border-black/10 shadow-sm ${topColor === c.id
-                                                    ? "scale-110 ring-[3px] ring-offset-[3px] ring-[#45b29d] z-10"
-                                                    : "hover:scale-105 opacity-90 hover:opacity-100"
-                                                    }`}
-                                                style={{ backgroundColor: c.hex }}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        {/* ROSTRO */}
-                        {tab === "rostro" && (
-                            <>
-                                <div>
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Ojos</h3>
-                                    <div className="grid grid-cols-4 gap-4">
-                                        {EYES_OPTIONS.map((e) => (
-                                            <button
-                                                key={e.id}
-                                                onClick={() => setEyes(e.id)}
-                                                className={`text-[13px] font-semibold px-4 py-3 transition-all rounded-[16px] border-2 ${eyes === e.id
-                                                    ? "text-[#45b29d] border-[#45b29d] bg-[#f0f9fa] shadow-sm"
-                                                    : "text-[#64748b] border-[#f1f5f9] bg-white hover:border-[#cbd5e1] hover:text-[#45b29d]"
-                                                    }`}
-                                            >
-                                                {e.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="mt-8">
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Cejas</h3>
-                                    <div className="grid grid-cols-4 gap-4">
-                                        {EYEBROWS_OPTIONS.map((eb) => (
-                                            <button
-                                                key={eb.id}
-                                                onClick={() => setEyebrows(eb.id)}
-                                                className={`text-[11px] font-semibold px-2 py-3 transition-all rounded-[16px] border-2 text-center ${eyebrows === eb.id
-                                                    ? "text-[#45b29d] border-[#45b29d] bg-[#f0f9fa] shadow-sm transform scale-[1.02]"
-                                                    : "text-[#64748b] border-[#f1f5f9] bg-white hover:border-[#cbd5e1] hover:text-[#45b29d]"
-                                                    }`}
-                                            >
-                                                {eb.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="mt-8">
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Boca</h3>
-                                    <div className="grid grid-cols-4 gap-4">
-                                        {MOUTH_OPTIONS.map((m) => (
-                                            <button
-                                                key={m.id}
-                                                onClick={() => setMouth(m.id)}
-                                                className={`text-[13px] font-semibold px-4 py-3 transition-all rounded-[16px] border-2 ${mouth === m.id
-                                                    ? "text-[#45b29d] border-[#45b29d] bg-[#f0f9fa] shadow-sm"
-                                                    : "text-[#64748b] border-[#f1f5f9] bg-white hover:border-[#cbd5e1] hover:text-[#45b29d]"
-                                                    }`}
-                                            >
-                                                {m.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="mt-8">
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Tono de Piel</h3>
-                                    <div className="flex gap-5 flex-wrap">
-                                        {SKIN_COLORS.map((c) => (
-                                            <button
-                                                key={c.id}
-                                                onClick={() => setSkin(c.id)}
-                                                className={`w-[52px] h-[52px] rounded-full transition-all border border-black/10 shadow-sm ${skin === c.id
-                                                    ? "scale-110 ring-[3px] ring-offset-[3px] ring-[#45b29d] z-10"
-                                                    : "hover:scale-105 opacity-90 hover:opacity-100"
-                                                    }`}
-                                                style={{ backgroundColor: c.hex }}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        {/* ROPA */}
-                        {tab === "ropa" && (
-                            <>
-                                <div>
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Prendas</h3>
-                                    <div className="grid grid-cols-3 gap-4">
-                                        {CLOTHING_OPTIONS.map((c) => (
-                                            <button
-                                                key={c.id}
-                                                onClick={() => setClothes(c.id)}
-                                                className={`text-[13px] font-semibold px-4 py-3 transition-all rounded-[16px] border-2 ${clothes === c.id
-                                                    ? "text-[#45b29d] border-[#45b29d] bg-[#f0f9fa] shadow-sm"
-                                                    : "text-[#64748b] border-[#f1f5f9] bg-white hover:border-[#cbd5e1] hover:text-[#45b29d]"
-                                                    }`}
-                                            >
-                                                {c.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="mt-8">
-                                    <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Color de Prenda</h3>
-                                    <div className="flex gap-4 flex-wrap w-[95%]">
-                                        {CLOTHING_COLORS.map((c) => (
-                                            <button
-                                                key={c.id}
-                                                onClick={() => setClothesColor(c.id)}
-                                                className={`w-11 h-11 rounded-[14px] transition-all border border-black/10 shadow-sm ${clothesColor === c.id
-                                                    ? "scale-110 ring-[3px] ring-offset-[3px] ring-[#45b29d] z-10"
-                                                    : "hover:scale-105 opacity-90 hover:opacity-100"
-                                                    }`}
-                                                style={{ backgroundColor: c.hex }}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        {/* ACCESORIOS */}
-                        {tab === "accesorios" && (
-                            <div>
-                                <h3 className="text-[13px] font-bold tracking-widest text-[#94a3b8] mb-5 uppercase">Añadir Accesorio</h3>
-                                <div className="grid grid-cols-3 gap-4">
-                                    {ACCESSORIES_OPTIONS.map((a) => (
-                                        <button
-                                            key={a.id}
-                                            onClick={() => setAccessories(a.id)}
-                                            className={`text-[13px] font-semibold px-4 py-3 transition-all rounded-[16px] border-2 ${accessories === a.id
-                                                ? "text-[#45b29d] border-[#45b29d] bg-[#f0f9fa] shadow-sm"
-                                                : "text-[#64748b] border-[#f1f5f9] bg-white hover:border-[#cbd5e1] hover:text-[#45b29d]"
-                                                }`}
-                                        >
-                                            {a.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* FOOTER BOTONES */}
-                    <div className="absolute bottom-0 right-0 w-[62%] bg-gradient-to-t from-white via-white to-transparent pt-14 pb-8 px-12 flex justify-end gap-5 items-center z-10">
-                        <button
-                            onClick={onClose}
-                            className="text-[#64748b] hover:text-[#0f172a] font-bold transition-colors text-[15px] px-4 py-3"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            onClick={() => onSave(avatarUrl)}
-                            className="bg-[#45b29d] hover:bg-[#389180] text-white px-10 py-3.5 rounded-full font-bold flex items-center gap-2 transition-all shadow-lg shadow-[#45b29d]/40 transform hover:-translate-y-1"
-                        >
-                            Guardar Cambios
-                        </button>
-                    </div>
-
+                    {tab === "cabeza" && (
+                        <>
+                            <Colores titulo="Color de cabello" opciones={HAIR_COLORS} valor={topColor} onChange={setTopColor} />
+                            <Estilos titulo="Cabello" opciones={HAIR_OPTIONS} valor={top} onChange={setTop} />
+                        </>
+                    )}
+                    {tab === "rostro" && (
+                        <>
+                            <Colores titulo="Tono de piel" opciones={SKIN_COLORS} valor={skin} onChange={setSkin} />
+                            <Estilos titulo="Ojos" opciones={EYES_OPTIONS} valor={eyes} onChange={setEyes} />
+                            <Estilos titulo="Cejas" opciones={EYEBROWS_OPTIONS} valor={eyebrows} onChange={setEyebrows} />
+                            <Estilos titulo="Boca" opciones={MOUTH_OPTIONS} valor={mouth} onChange={setMouth} />
+                        </>
+                    )}
+                    {tab === "ropa" && (
+                        <>
+                            <Estilos titulo="Prenda" opciones={CLOTHING_OPTIONS} valor={clothes} onChange={setClothes} />
+                            <Colores titulo="Color de la prenda" opciones={CLOTHING_COLORS} valor={clothesColor} onChange={setClothesColor} />
+                        </>
+                    )}
+                    {tab === "accesorios" && (
+                        <Estilos titulo="Lentes" opciones={ACCESSORIES_OPTIONS} valor={accessories} onChange={setAccessories} />
+                    )}
                 </div>
             </div>
-
-            <style>{`
-                .custom-scrollbar::-webkit-scrollbar {
-                    width: 6px;
-                }
-                .custom-scrollbar::-webkit-scrollbar-track {
-                    background: transparent;
-                }
-                .custom-scrollbar::-webkit-scrollbar-thumb {
-                    background-color: #cbd5e1;
-                    border-radius: 20px;
-                }
-                .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-                    background-color: #94a3b8;
-                }
-            `}</style>
-        </div>
+        </Modal>
     );
 }
-

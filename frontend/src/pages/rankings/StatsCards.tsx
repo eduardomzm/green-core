@@ -1,86 +1,31 @@
-import { Box, Users, Building2, Recycle } from "lucide-react";
+import Material from "../../components/common/Material";
 
 type Props = {
-    totalPiezas: number;
-    totalAlumnos: number;
-    totalGrupos: number;
-    materialTop: string;
+  totalPiezas: number;
+  totalAlumnos: number;
+  totalGrupos: number;
+  materialTop: string;
 };
 
-export default function StatsCards({
-    totalPiezas,
-    totalAlumnos,
-    totalGrupos,
-    materialTop
-}: Props) {
+export default function StatsCards({ totalPiezas, totalAlumnos, totalGrupos, materialTop }: Props) {
+  const datos = [
+    { texto: "piezas recicladas", valor: totalPiezas.toLocaleString("es-MX") },
+    { texto: "alumnos participando", valor: totalAlumnos },
+    { texto: "grupos en la tabla", valor: totalGrupos },
+  ];
 
-    const cards = [
-        {
-            title: "Piezas recicladas",
-            value: totalPiezas,
-            icon: <Recycle size={22} />,
-            color: "bg-green-100 text-green-600"
-        },
-        {
-            title: "Alumnos participantes",
-            value: totalAlumnos,
-            icon: <Users size={22} />,
-            color: "bg-blue-100 text-blue-600"
-        },
-        {
-            title: "Grupos activos",
-            value: totalGrupos,
-            icon: <Building2 size={22} />,
-            color: "bg-purple-100 text-purple-600"
-        },
-        {
-            title: "Material más reciclado",
-            value: materialTop,
-            icon: <Box size={22} />,
-            color: "bg-orange-100 text-orange-600"
-        }
-    ];
-
-    return (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-
-            {cards.map((card, index) => (
-
-                <div
-                    key={index}
-                    className="
-          bg-white/70
-          backdrop-blur-lg
-          rounded-2xl
-          p-5
-          shadow-md
-          hover:shadow-lg
-          transition
-          "
-                >
-
-                    <div className="flex items-center justify-between mb-3">
-
-                        <div
-                            className={`p-3 rounded-full ${card.color}`}
-                        >
-                            {card.icon}
-                        </div>
-
-                    </div>
-
-                    <p className="text-sm text-gray-500 mb-1">
-                        {card.title}
-                    </p>
-
-                    <h2 className="text-2xl font-semibold text-gray-800">
-                        {card.value}
-                    </h2>
-
-                </div>
-
-            ))}
-
+  return (
+    <dl className="card grid grid-cols-2 gap-6 p-6 md:p-8 lg:grid-cols-4">
+      {datos.map((d) => (
+        <div key={d.texto} className="flex flex-col-reverse justify-end">
+          <dt className="text-gray-600">{d.texto}</dt>
+          <dd className="font-display text-4xl font-bold tracking-tight">{d.valor}</dd>
         </div>
-    );
+      ))}
+      <div className="flex flex-col-reverse justify-end">
+        <dt className="text-gray-600">es lo que más llega</dt>
+        <dd className="flex min-h-10 items-center text-xl font-bold"><Material nombre={materialTop} /></dd>
+      </div>
+    </dl>
+  );
 }

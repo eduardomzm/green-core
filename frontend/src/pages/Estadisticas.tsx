@@ -1,9 +1,7 @@
 import { useState, useEffect } from "react";
-import { 
-  FileText, Download, Calendar, Loader2, Trophy, Users, 
-  FileSpreadsheet, Search, User as UserIcon, 
-  History 
-} from "lucide-react";
+import { FileText, FileSpreadsheet } from "lucide-react";
+import Alerta from "../components/common/Alerta";
+import Opciones from "../components/common/Opciones";
 import { 
   type RankingsResponse, 
   getRankingHistorial
@@ -290,238 +288,150 @@ export default function Estadisticas() {
     }
   };
 
-  return (
-    <div className="p-8 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
-      
-      <div className="mb-10 text-center sm:text-left">
-        <h1 className="text-4xl font-black text-gray-900 flex items-center justify-center sm:justify-start gap-3">
-          <FileText className="w-10 h-10 text-primary" />
-          Generación de Reportes
-        </h1>
-        <p className="text-gray-500 mt-2 font-medium">
-          Selecciona un filtro para generar informes personalizados en PDF o Excel.
-        </p>
-      </div>
-
-      {/* TABS DE FILTRO */}
-      <div className="flex flex-wrap items-center gap-2 mb-8 bg-gray-100/50 p-1.5 rounded-2xl w-fit">
-        {[
-          { id: "mensual", label: "Mensual", icon: Calendar },
-          { id: "alumno", label: "Por Alumno", icon: UserIcon },
-          { id: "grupo", label: "Por Grupo", icon: Users, adminOnly: true },
-          { id: "historial", label: "Todo el Historial", icon: History, adminOnly: true }
+  const sinSeleccion = (reportType === "alumno" && !selectedAlumno) || (reportType === "grupo" && !selectedGrupo);
+  const esAdmin = user?.role === 'ADMIN';
+  const opciones: { valor: ReportType; texto: string }[] = [
+    { valor: "mensual", texto: "Por mes" },
+    { valor: "alumno", texto: "Por alumno" },
+    ...(esAdmin
+      ? [
+          { valor: "grupo" as const, texto: "Por grupo" },
+          { valor: "historial" as const, texto: "Todo el historial" },
         ]
-        .filter(tab => !tab.adminOnly || user?.role === 'ADMIN')
-        .map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setReportType(tab.id as ReportType)}
-            className={`
-              flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold transition-all
-              ${reportType === tab.id 
-                ? "bg-white text-primary shadow-sm ring-1 ring-gray-200" 
-                : "text-gray-500 hover:text-gray-700 hover:bg-white/50"
-              }
-            `}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      : []),
+  ];
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* PANEL DE CONFIGURACIÓN DE FILTROS */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white p-8 rounded-[2rem] border border-gray-100 shadow-xl shadow-gray-200/50">
-            <h3 className="text-lg font-black text-gray-800 mb-6 flex items-center gap-2">
-              <Download className="w-5 h-5 text-primary" />
-              Configurar Reporte
-            </h3>
+  return (
+    <div className="space-y-6">
+      <Opciones label="Tipo de reporte" opciones={opciones} valor={reportType} onChange={setReportType} />
 
-            <div className="space-y-6">
-              {reportType === "mensual" && (
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-500 ml-1">Seleccionar Mes</label>
-                  <div className="bg-gray-50 rounded-2xl p-4 flex items-center gap-3 border border-gray-100">
-                    <Calendar className="w-5 h-5 text-primary" />
-                    <input 
-                      type="month" 
-                      value={selectedMonth}
-                      onChange={(e) => setSelectedMonth(e.target.value)}
-                      className="bg-transparent border-none focus:ring-0 text-sm font-bold text-gray-700 w-full cursor-pointer"
-                    />
-                  </div>
-                </div>
-              )}
+      <div className="grid items-start gap-6 *:min-w-0 lg:grid-cols-[1fr_1.6fr]">
+        <section className="card p-6">
+          <h1 className="text-2xl font-bold">Descargar reporte</h1>
 
-              {reportType === "alumno" && (
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-500 ml-1">Matrícula del Alumno</label>
-                    <div className="flex gap-2">
-                      <div className="bg-gray-50 rounded-2xl p-4 flex items-center gap-3 border border-gray-100 flex-1">
-                        <Search className="w-5 h-5 text-primary" />
-                        <input 
-                          type="text" 
-                          placeholder="Matrícula"
-                          value={matriculaSearch}
-                          onChange={(e) => setMatriculaSearch(e.target.value)}
-                          className="bg-transparent border-none focus:ring-0 text-sm font-bold text-gray-700 w-full"
-                        />
-                      </div>
-                      <button 
-                        onClick={handleSearchAlumno}
-                        disabled={searchingAlumno}
-                        className="bg-primary text-white p-4 rounded-2xl hover:bg-black transition-all disabled:opacity-50"
-                      >
-                        {searchingAlumno ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
-                      </button>
-                    </div>
-                  </div>
-                  
-                  {searchError && (
-                    <div className="p-4 bg-red-50 rounded-2xl border border-red-100 animate-in fade-in slide-in-from-top-2 duration-300">
-                      <p className="text-xs font-bold text-red-600 flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 bg-red-600 rounded-full animate-pulse" />
-                        {searchError}
-                      </p>
-                    </div>
-                  )}
-
-                  {selectedAlumno && (
-
-                    <div className="p-4 bg-green-50 rounded-2xl border border-green-100 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center text-green-600">
-                        <UserIcon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-black text-gray-800">{selectedAlumno.first_name} {selectedAlumno.primer_apellido}</p>
-                        <p className="text-[10px] font-bold text-green-600 uppercase tracking-widest">
-                          {selectedAlumno.matricula ? `${selectedAlumno.matricula} • ` : ''}
-                          {selectedAlumno.carrera || 'Alumno Encontrado'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {reportType === "grupo" && (
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-500 ml-1">Carrera</label>
-                    <select
-                      value={selectedCarrera}
-                      onChange={(e) => setSelectedCarrera(e.target.value)}
-                      className="w-full bg-gray-50 rounded-2xl p-4 border border-gray-100 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-primary outline-none"
-                    >
-                      <option value="">Selecciona Carrera</option>
-                      {carreras.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-500 ml-1">Grupo</label>
-                    <select
-                      value={selectedGrupo}
-                      onChange={(e) => setSelectedGrupo(e.target.value)}
-                      disabled={!selectedCarrera}
-                      className="w-full bg-gray-50 rounded-2xl p-4 border border-gray-100 text-sm font-bold text-gray-700 focus:ring-2 focus:ring-primary outline-none disabled:opacity-50"
-                    >
-                      <option value="">Selecciona Grupo</option>
-                      {grupos.map(g => <option key={g.id} value={g.id}>{g.nombre}</option>)}
-                    </select>
-                  </div>
-                </div>
-              )}
-
-              {reportType === "historial" && (
-                <div className="p-6 bg-blue-50 rounded-2xl border border-blue-100">
-                  <p className="text-xs font-bold text-blue-700 leading-relaxed">
-                    Este reporte generará un desglose completo de toda la actividad histórica registrada en la plataforma hasta la fecha.
-                  </p>
-                </div>
-              )}
-
-              <div className="pt-4 space-y-3">
-                 <button 
-                  onClick={generatePDF}
-                  disabled={generating || loading || (reportType === "alumno" && !selectedAlumno) || (reportType === "grupo" && !selectedGrupo)}
-                  className="w-full bg-primary text-white py-4 rounded-2xl font-black text-sm flex items-center justify-center gap-3 shadow-lg shadow-primary/20 hover:bg-black hover:scale-[1.02] transition-all disabled:opacity-50 disabled:scale-100"
-                >
-                  {generating ? <Loader2 className="w-5 h-5 animate-spin" /> : <><FileText className="w-5 h-5" /> Descargar PDF</>}
-                </button>
-                <button 
-                   onClick={generateExcel}
-                   disabled={generating || loading || (reportType === "alumno" && !selectedAlumno) || (reportType === "grupo" && !selectedGrupo)}
-                   className="w-full bg-blue-600 text-white py-4 rounded-2xl font-black text-sm flex items-center justify-center gap-3 shadow-lg shadow-blue-600/20 hover:bg-black hover:scale-[1.02] transition-all disabled:opacity-50 disabled:scale-100"
-                >
-                  {generating ? <Loader2 className="w-5 h-5 animate-spin" /> : <><FileSpreadsheet className="w-5 h-5" /> Descargar Excel</>}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* PANEL DE VISTA PREVIA / STATS */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="bg-white p-7 rounded-[2rem] border border-gray-100 shadow-sm flex items-center gap-5">
-              <div className="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center text-green-600">
-                <Trophy className="w-7 h-7" />
-              </div>
+          <div className="mt-5 space-y-5">
+            {reportType === "mensual" && (
               <div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Participantes</p>
-                <h4 className="text-2xl font-black text-gray-900">{data?.top_alumnos?.length || 0}</h4>
+                <label htmlFor="rep-mes" className="field-label">Mes</label>
+                <input
+                  id="rep-mes"
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="field"
+                />
               </div>
-            </div>
-            <div className="bg-white p-7 rounded-[2rem] border border-gray-100 shadow-sm flex items-center gap-5">
-              <div className="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600">
-                <History className="w-7 h-7" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Piezas Totales</p>
-                <h4 className="text-2xl font-black text-gray-900">
-                  {data?.top_alumnos?.reduce((acc, i) => acc + i.total_piezas, 0).toLocaleString() || 0}
-                </h4>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm min-h-[400px]">
-            <div className="flex items-center justify-between mb-8">
-               <h3 className="text-lg font-black text-gray-800">Vista Previa de Datos</h3>
-               {loading && <Loader2 className="w-5 h-5 text-primary animate-spin" />}
-            </div>
-
-            {reportType === "mensual" && data ? (
-              <div className="space-y-4">
-                {data.top_alumnos.slice(0, 5).map((al, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
-                    <div className="flex items-center gap-3">
-                      <span className="font-black text-gray-300 w-5">#{idx + 1}</span>
-                      <span className="font-bold text-gray-700">{al.alumno__first_name} {al.alumno__primer_apellido}</span>
-                    </div>
-                    <span className="font-black text-primary">{al.total_piezas} pzs</span>
-                  </div>
-                ))}
-                {data.top_alumnos.length === 0 && (
-                  <div className="text-center py-20 text-gray-400 font-medium">No hay datos para este mes</div>
-                )}
-              </div>
-            ) : (
-                <div className="flex flex-col items-center justify-center py-20 text-gray-400 text-center">
-                    <Download className="w-16 h-16 mb-4 opacity-20" />
-                    <p className="max-w-xs font-medium">Configura los filtros a la izquierda y presiona descargar para obtener el reporte completo.</p>
-                </div>
             )}
+
+            {reportType === "alumno" && (
+              <form onSubmit={(e) => { e.preventDefault(); handleSearchAlumno(); }}>
+                <label htmlFor="rep-matricula" className="field-label">Matrícula o nombre del alumno</label>
+                <div className="flex gap-3">
+                  <input
+                    id="rep-matricula"
+                    type="text"
+                    autoComplete="off"
+                    value={matriculaSearch}
+                    onChange={(e) => setMatriculaSearch(e.target.value)}
+                    className="field"
+                  />
+                  <button type="submit" disabled={searchingAlumno} className="btn btn-outline shrink-0">
+                    {searchingAlumno ? "Buscando…" : "Buscar"}
+                  </button>
+                </div>
+                <div className="mt-3 empty:hidden">
+                  {searchError && <Alerta>{searchError}</Alerta>}
+                  {selectedAlumno && (
+                    <Alerta tipo="exito">
+                      {selectedAlumno.first_name} {selectedAlumno.primer_apellido}
+                      {selectedAlumno.matricula ? ` (${selectedAlumno.matricula})` : ''}
+                    </Alerta>
+                  )}
+                </div>
+              </form>
+            )}
+
+            {reportType === "grupo" && (
+              <>
+                <div>
+                  <label htmlFor="rep-carrera" className="field-label">Carrera</label>
+                  <select id="rep-carrera" value={selectedCarrera} onChange={(e) => setSelectedCarrera(e.target.value)} className="field">
+                    <option value="">Elige una carrera</option>
+                    {carreras.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="rep-grupo" className="field-label">Grupo</label>
+                  <select
+                    id="rep-grupo"
+                    value={selectedGrupo}
+                    onChange={(e) => setSelectedGrupo(e.target.value)}
+                    disabled={!selectedCarrera}
+                    className="field disabled:opacity-60"
+                  >
+                    <option value="">Elige un grupo</option>
+                    {grupos.map(g => <option key={g.id} value={g.id}>{g.nombre}</option>)}
+                  </select>
+                </div>
+              </>
+            )}
+
+            {reportType === "historial" && (
+              <p className="text-gray-600">Incluye todos los depósitos registrados hasta hoy.</p>
+            )}
+
+            <div className="grid gap-3">
+              <button type="button" onClick={generatePDF} disabled={generating || loading || sinSeleccion} className="btn btn-primary">
+                <FileText className="size-5" aria-hidden="true" /> {generating ? "Preparando…" : "Descargar PDF"}
+              </button>
+              <button type="button" onClick={generateExcel} disabled={generating || loading || sinSeleccion} className="btn btn-outline">
+                <FileSpreadsheet className="size-5" aria-hidden="true" /> {generating ? "Preparando…" : "Descargar Excel"}
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
 
+        <section className="card overflow-hidden">
+          {reportType === "mensual" ? (
+            <>
+              <div className="px-6 pt-5 pb-3">
+                <h2 className="text-xl font-bold">Vista previa</h2>
+                <p className="mt-1 text-gray-600" aria-live="polite">
+                  {loading
+                    ? "Cargando…"
+                    : `${data?.top_alumnos?.length || 0} participantes, ${(data?.top_alumnos?.reduce((acc, i) => acc + i.total_piezas, 0) || 0).toLocaleString("es-MX")} piezas`}
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="tabla">
+                  <thead>
+                    <tr><th>Lugar</th><th>Alumno</th><th className="num">Piezas</th></tr>
+                  </thead>
+                  <tbody>
+                    {data?.top_alumnos?.slice(0, 5).map((al, idx) => (
+                      <tr key={idx}>
+                        <td>{idx + 1}</td>
+                        <td className="font-semibold">{al.alumno__first_name} {al.alumno__primer_apellido}</td>
+                        <td className="num font-semibold">{al.total_piezas}</td>
+                      </tr>
+                    ))}
+                    {!loading && !data?.top_alumnos?.length && (
+                      <tr><td colSpan={3} className="py-12 text-center text-gray-600">Nadie recicló en este mes.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <div className="p-6">
+              <h2 className="text-xl font-bold">Qué trae el reporte</h2>
+              <p className="mt-2 max-w-[60ch] text-gray-600">
+                El total de piezas, la lista de alumnos con su matrícula y lo que aportó cada quien, y el desglose por material.
+              </p>
+            </div>
+          )}
+        </section>
       </div>
-
     </div>
   );
 }
