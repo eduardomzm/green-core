@@ -1,7 +1,7 @@
 
 export const TERMINOS_CONTENT = (
   <>
-    <p className="text-xs text-gray-400 mb-4">Última actualización: 17/03/2026</p>
+    <p className="text-sm text-gray-600 mb-4">Última actualización: 17/03/2026</p>
 
     <h3 className="text-base font-bold text-gray-800 mt-4 mb-2">1. Aceptación de los Términos</h3>
     <p>
@@ -61,7 +61,7 @@ export const TERMINOS_CONTENT = (
 
 export const PRIVACIDAD_CONTENT = (
   <>
-    <p className="text-xs text-gray-400 mb-4">Última actualización: 17/03/2026</p>
+    <p className="text-sm text-gray-600 mb-4">Última actualización: 17/03/2026</p>
 
     <p>
       En cumplimiento con lo dispuesto por la legislación mexicana en materia de

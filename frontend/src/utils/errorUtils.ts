@@ -20,7 +20,11 @@ export const parseBackendErrors = (errorData: any): FieldErrors => {
 
   // If it's already a string, put it in non_field_errors
   if (typeof errorData === "string") {
-    result["non_field_errors"] = [errorData];
+    // Un error 500 llega como página HTML: no se le muestra al usuario.
+    const esPagina = errorData.trimStart().startsWith("<") || errorData.length > 300;
+    result["non_field_errors"] = [
+      esPagina ? "Tuvimos un problema en el servidor. Inténtalo de nuevo en unos minutos." : errorData,
+    ];
     return result;
   }
 

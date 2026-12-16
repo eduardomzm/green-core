@@ -1,70 +1,28 @@
 import { TreePine, Droplets, Zap } from "lucide-react";
 
 type Props = {
-    totalPiezas: number
-}
+  totalPiezas: number;
+};
 
 export default function ImpactoAmbiental({ totalPiezas }: Props) {
+  const datos = [
+    { icono: TreePine, valor: Math.floor(totalPiezas / 100), texto: "árboles salvados" },
+    { icono: Droplets, valor: totalPiezas * 3, texto: "litros de agua ahorrados" },
+    { icono: Zap, valor: totalPiezas * 2, texto: "kWh de energía ahorrados" },
+  ];
 
-    const arboles = Math.floor(totalPiezas / 100)
-    const agua = totalPiezas * 3
-    const energia = totalPiezas * 2
-
-    return (
-
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-
-            <h2 className="text-xl font-bold text-gray-800 mb-6">
-                Impacto Ambiental
-            </h2>
-
-            <div className="grid md:grid-cols-3 gap-6">
-
-                <div className="text-center">
-
-                    <TreePine className="w-8 h-8 text-green-500 mx-auto mb-2" />
-
-                    <p className="text-3xl font-bold text-green-600">
-                        {arboles}
-                    </p>
-
-                    <p className="text-gray-500">
-                        Árboles salvados
-                    </p>
-
-                </div>
-
-                <div className="text-center">
-
-                    <Droplets className="w-8 h-8 text-blue-500 mx-auto mb-2" />
-
-                    <p className="text-3xl font-bold text-blue-600">
-                        {agua}
-                    </p>
-
-                    <p className="text-gray-500">
-                        Litros de agua ahorrados
-                    </p>
-
-                </div>
-
-                <div className="text-center">
-
-                    <Zap className="w-8 h-8 text-yellow-500 mx-auto mb-2" />
-
-                    <p className="text-3xl font-bold text-yellow-600">
-                        {energia}
-                    </p>
-
-                    <p className="text-gray-500">
-                        kWh de energía ahorrados
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    )
+  return (
+    <section className="rounded-3xl bg-green-100 p-6 md:p-8">
+      <h2 className="text-2xl font-bold">Lo que logramos con eso</h2>
+      <dl className="mt-5 grid gap-6 sm:grid-cols-3">
+        {datos.map(({ icono: Icono, valor, texto }) => (
+          <div key={texto} className="grid grid-cols-[auto_1fr] items-center gap-x-4">
+            <Icono className="row-span-2 size-9 text-primary" aria-hidden="true" />
+            <dt className="order-last col-start-2 text-gray-700">{texto}</dt>
+            <dd className="font-display text-3xl font-bold tracking-tight">{valor.toLocaleString("es-MX")}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }

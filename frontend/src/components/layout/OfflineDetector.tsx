@@ -21,7 +21,7 @@ export const OfflineDetector = ({ children }: any) => {
 
     if (!isOnline) {
         return (
-        <div className="w-screen h-screen overflow-hidden">
+        <div className="h-dvh overflow-hidden">
 
             <img
                 src="/assets/img/ModoOffline.png"

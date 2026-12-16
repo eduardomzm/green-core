@@ -11,7 +11,7 @@ const StudentActiveGuard = ({ children }: Props) => {
   const location = useLocation();
 
   if (loading) {
-    return <div className="p-8 text-gray-400 animate-pulse font-medium">Verificando estado...</div>;
+    return <p role="status" className="py-20 text-center text-gray-600">Verificando estado…</p>;
   }
 
   // Solo aplica para alumnos

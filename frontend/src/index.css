@@ -1,57 +1,511 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/montserrat/wght.css";
 
+/*
+ * Tokens de diseño de Green Core.
+ *
+ * - Los neutros (gray) llevan un poco de verde para que convivan con la marca.
+ * - Cada material tiene su color: PET azul, latas coral y cartón ámbar. Se usa
+ *   el mismo código en la portada, los botes de la ilustración y el panel.
+ * - Los colores que se usan como texto cumplen 4.5:1 sobre blanco y gray-50.
+ */
 @theme {
-  --color-primary: #2D6A4F;
-  --color-secondary: #00B4D8;
-  --color-background: #F8F9FA;
-  --color-textMain: #212529;
-  --color-accent: #FF9F1C;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-ripple: ripple 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --font-weight-bold: 650;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+
+  --color-primary: #1d7048;
+  --color-primary-strong: #145537;
+  --color-secondary: #1767a8;
+  --color-accent: #a64b00;
+  --color-background: #f4f7f5;
+  --color-textMain: #14211c;
+
+  --color-forest: #103a2c;
+  --color-forest-deep: #0b2b21;
+  --color-sky: #cfe9f3;
+  --color-sun: #ffc94d;
+
+  --color-pet: #2f7fd1;
+  --color-pet-soft: #dcebfa;
+  --color-lata: #d9503a;
+  --color-lata-soft: #fbe3de;
+  --color-carton: #e5a21f;
+  --color-carton-soft: #fbefd3;
+
+  --color-gray-50: #f4f7f5;
+  --color-gray-100: #e7edea;
+  --color-gray-200: #d5deda;
+  --color-gray-300: #b3c0b9;
+  --color-gray-400: #62726a;
+  --color-gray-500: #54645d;
+  --color-gray-600: #43524c;
+  --color-gray-700: #31403a;
+  --color-gray-800: #1f2d28;
+  --color-gray-900: #14211c;
+
+  --color-green-50: #e9f5ee;
+  --color-green-100: #d2ebdc;
+  --color-green-200: #a8d8bb;
+  --color-green-300: #74bd93;
+  --color-green-400: #43a16d;
+  --color-green-500: #2a8957;
+  --color-green-600: #1d7048;
+  --color-green-700: #185f3d;
+  --color-green-800: #134a30;
+  --color-green-900: #103a2c;
+
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.125rem;
+
+  --shadow-sm: 0 1px 2px rgb(16 58 44 / 0.06);
+  --shadow-md: 0 1px 2px rgb(16 58 44 / 0.06), 0 4px 12px rgb(16 58 44 / 0.08);
+  --shadow-lg: 0 2px 4px rgb(16 58 44 / 0.05), 0 10px 24px rgb(16 58 44 / 0.1);
+  --shadow-xl: 0 2px 6px rgb(16 58 44 / 0.06), 0 18px 40px rgb(16 58 44 / 0.14);
+  --shadow-2xl: 0 4px 10px rgb(16 58 44 / 0.08), 0 28px 64px rgb(16 58 44 / 0.22);
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.glass-panel {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+@layer base {
+  html {
+    color-scheme: light;
+    accent-color: var(--color-primary);
+    scroll-padding-block-start: 4rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    min-height: 100dvh;
+    line-height: 1.5;
+    color: var(--color-textMain);
+    background: var(--color-background);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  th, td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    color: var(--color-forest-deep);
+    background: var(--color-green-200);
+  }
+
+  button:not(:disabled), select:not(:disabled), [role="button"] {
+    cursor: pointer;
+  }
+
+  /* Los íconos decorativos no deben encogerse junto a textos largos */
+  svg.lucide {
+    flex-shrink: 0;
+  }
+
+  /* Ocultar el ojito nativo de Edge/IE */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
 }
 
-.glass-panel-dark {
-  background: rgba(45, 106, 79, 0.05); /* Usando el color primario con baja opacidad */
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+/*
+ * Estas reglas van fuera de las capas a propósito: deben ganarle a las
+ * utilidades que repiten las páginas (outline-none, border-gray-200, etc.).
+ */
+:where(a, button, summary, [tabindex], input, select, textarea):focus-visible {
+  outline: 3px solid var(--focus-color, var(--color-pet));
+  outline-offset: 2px;
 }
 
-body {
-  background: radial-gradient(circle at top left, #f3fcf8 0%, #fdfdfd 100%);
-  min-height: 100vh;
+.on-dark {
+  --focus-color: var(--color-sun);
 }
 
-@keyframes float {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-20px); }
-  100% { transform: translateY(0px); }
+/* Borde con contraste 3:1 en los campos, salvo cuando ya marcan un error */
+input:not([type="checkbox"], [type="radio"], [type="range"], [class*="border-red"], [class*="border-0"]),
+select:not([class*="border-red"]),
+textarea:not([class*="border-red"]) {
+  border-color: #83938b;
 }
 
-@keyframes ripple {
-  0% { transform: scale(0.8); opacity: 0.8; }
-  100% { transform: scale(2.2); opacity: 0; }
+@layer components {
+  .glass-panel,
+  .card {
+    background: white;
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-3xl);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    font-weight: 600;
+    text-align: center;
+    transition: background-color 150ms, border-color 150ms, color 150ms;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    color: var(--color-gray-500);
+    background: var(--color-gray-200);
+  }
+
+  .btn-primary:not(:disabled) {
+    color: white;
+    background: var(--color-primary);
+
+    &:hover {
+      background: var(--color-primary-strong);
+    }
+  }
+
+  .btn-outline:not(:disabled) {
+    color: var(--color-gray-900);
+    background: white;
+    border-color: var(--color-gray-300);
+
+    &:hover {
+      border-color: var(--color-gray-500);
+      background: var(--color-gray-50);
+    }
+  }
+
+  .btn-sun:not(:disabled) {
+    color: var(--color-forest-deep);
+    background: var(--color-sun);
+
+    &:hover {
+      background: #ffd772;
+    }
+  }
+
+  .tabla {
+    inline-size: 100%;
+    text-align: start;
+
+    & th {
+      padding: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-align: start;
+      white-space: nowrap;
+      color: var(--color-gray-500);
+      border-block-end: 1px solid var(--color-gray-200);
+    }
+
+    & td {
+      padding: 0.875rem 0.75rem;
+      vertical-align: middle;
+    }
+
+    & :is(th, td):first-child {
+      padding-inline-start: 1.5rem;
+    }
+
+    & :is(th, td):last-child {
+      padding-inline-end: 1.5rem;
+    }
+
+    & tbody tr:not(:last-child) td {
+      border-block-end: 1px solid var(--color-gray-100);
+    }
+
+    & .num {
+      text-align: end;
+    }
+  }
+
+  .legal {
+    & h2 {
+      margin-block: 2.5rem 0.75rem;
+      font-size: 1.5rem;
+      font-weight: 650;
+      color: var(--color-gray-900);
+    }
+
+    & p + p,
+    & ul + p {
+      margin-block-start: 1rem;
+    }
+
+    & ul {
+      margin-block-start: 0.75rem;
+      padding-inline-start: 1.5rem;
+      list-style: disc;
+
+      & li {
+        margin-block: 0.375rem;
+      }
+
+      & li::marker {
+        color: var(--color-primary);
+      }
+    }
+  }
+
+  .enlace {
+    font-weight: 600;
+    color: var(--color-primary);
+    text-underline-offset: 4px;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .field-label {
+    display: block;
+    margin-block-end: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-gray-800);
+  }
+
+  .field {
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid #83938b;
+    border-radius: var(--radius-xl);
+    background: white;
+    transition: border-color 150ms;
+
+    &:hover {
+      border-color: var(--color-gray-500);
+    }
+
+    &[aria-invalid="true"],
+    &:user-invalid {
+      border-color: var(--color-red-600);
+    }
+  }
 }
 
-@keyframes bar {
-  from { width: 0; }
+/*
+ * Marco del panel e Inicio: todo sale del logotipo. Su tipografía (Montserrat),
+ * su azul marino como tinta y líneas finas en lugar de tarjetas.
+ */
+.trazo {
+  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+
+  --color-textMain: #07384a;
+  --color-gray-50: #f4f7f8;
+  --color-gray-100: #e8eef0;
+  --color-gray-200: #dbe4e7;
+  --color-gray-300: #b7c6cc;
+  --color-gray-400: #667f89;
+  --color-gray-500: #55707b;
+  --color-gray-600: #496773;
+  --color-gray-700: #2d5060;
+  --color-gray-800: #163f4f;
+  --color-gray-900: #07384a;
+
+  font-family: var(--font-sans);
+  color: var(--color-textMain);
+
+  & :is(h1, h2, h3) {
+    font-weight: 500;
+  }
+
+  & .btn-primary:not(:disabled) {
+    background: var(--color-textMain);
+
+    &:hover {
+      background: #0d4d64;
+    }
+  }
+
+  & .tabla {
+    & :is(th, td):first-child {
+      padding-inline-start: 0;
+    }
+
+    & :is(th, td):last-child {
+      padding-inline-end: 0;
+    }
+
+    & th {
+      font-weight: 500;
+    }
+
+    & tbody tr td {
+      border-block-end: 1px solid var(--color-gray-200);
+    }
+  }
 }
 
-.animate-bar {
-  animation: bar 1.5s ease-out forwards;
+/* ---------- Movimiento: solo si la persona no pidió reducirlo ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrada de cada pantalla del panel */
+  .page-enter {
+    animation: page-enter 260ms var(--ease-out-soft) both;
+  }
+
+  /* Las piezas caen una vez sobre sus botes */
+  .campus-pieza {
+    animation: campus-pieza 900ms cubic-bezier(0.3, 0.9, 0.4, 1.15) both;
+  }
+
+  /* Barras de progreso que crecen al aparecer */
+  .bar-grow {
+    animation: bar-grow 900ms var(--ease-out-soft) both;
+    transform-origin: left;
+  }
+
+  /* Las piezas de las metas se llenan desde abajo */
+  .llenado {
+    animation: llenado 900ms var(--ease-out-soft) both;
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+
+  /* Aparición ligada al scroll. Sin soporte, el contenido simplemente se ve. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
 }
 
-/* Ocultar el ojito nativo de Edge/IE */
-input::-ms-reveal,
-input::-ms-clear {
-  display: none;
-}
+@keyframes page-enter {
+  from { opacity: 0; translate: 0 8px; }
+}
+
+@keyframes campus-pieza {
+  from { opacity: 0; translate: 0 -260px; }
+}
+
+@keyframes bar-grow {
+  from { scale: 0 1; }
+}
+
+@keyframes llenado {
+  from { scale: 1 0; }
+}
+
+@keyframes reveal {
+  from { opacity: 0; translate: 0 28px; }
+}
+
+/* ---------- <dialog> nativo: ventanas modales y menú móvil ---------- */
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(11 43 33 / 0.55);
+}
+
+.dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-3xl);
+  color: inherit;
+  background: white;
+  box-shadow: var(--shadow-2xl);
+  inline-size: min(100% - 2rem, var(--dialog-width, 32rem));
+  max-inline-size: none;
+  max-block-size: min(90dvh, 100dvh - 2rem);
+}
+
+.drawer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  inline-size: min(18rem, 85dvw);
+  block-size: 100dvh;
+  max-block-size: none;
+  max-inline-size: none;
+  background: var(--color-forest);
+}
+
+.dialog,
+.drawer,
+.dialog::backdrop,
+.drawer::backdrop {
+  transition:
+    opacity 200ms ease-out,
+    translate 240ms var(--ease-out-soft),
+    display 240ms,
+    overlay 240ms;
+  transition-behavior: allow-discrete;
+}
+
+.dialog:not([open]),
+.dialog:not([open])::backdrop,
+.drawer:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  .dialog[open],
+  .dialog[open]::backdrop,
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog:not([open]) {
+    translate: 0 12px;
+  }
+
+  .drawer:not([open]) {
+    translate: -100% 0;
+  }
+
+  @starting-style {
+    .dialog[open] {
+      translate: 0 12px;
+    }
+
+    .drawer[open] {
+      translate: -100% 0;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .btn,
+  .glass-panel,
+  .card,
+  .dialog {
+    border: 1px solid ButtonText;
+  }
+}

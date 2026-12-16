@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Save, AlertCircle, CheckCircle, Pencil, Share2, Instagram, Twitter, Facebook, X, Users, Award, Trophy, PartyPopper, Flame } from "lucide-react";
+import { Pencil, PartyPopper } from "lucide-react";
 import { triggerConfettiBurst, triggerConfettiFirecrackers } from "../utils/confetti";
-import * as LucideIcons from "lucide-react";
-import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { updateMe, getMisSeguidores, getMisSiguiendo, toggleSeguir } from "../services/userService";
 import { getMisMedallas, type MedallaObtenida } from "../services/reciclajeService";
 import AvatarGenerator from "../components/layout/AvatarGenerator";
 import UserAvatar from "../components/common/UserAvatar";
+import Alerta from "../components/common/Alerta";
+import Medallas from "../components/common/Medallas";
+import { Modal } from "../components/common/Modal";
+import Persona from "../components/common/Persona";
+import Progreso from "../components/common/Progreso";
+import { Input } from "../components/common/Input";
 
 
 interface FormState {
@@ -17,14 +20,6 @@ interface FormState {
   twitter: string;
   facebook: string;
 }
-
-// Helper to dynamically render a Lucide icon by name
-const DynamicIcon = ({ name, className }: { name: string, className?: string }) => {
-  const IconComponent = (LucideIcons as any)[name];
-  if (!IconComponent) return <Award className={className} />;
-  return <IconComponent className={className} />;
-};
-
 
 export default function MiPerfil() {
   const { user, refreshUser } = useAuth();
@@ -129,476 +124,171 @@ export default function MiPerfil() {
   };
 
 
+  const esAlumno = user?.role === 'ALUMNO';
+  const faltan = (user?.piezas_proximo_nivel || 0) - (user?.total_piezas_historico || 0);
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="max-w-3xl mx-auto p-4 md:p-8 space-y-8 pb-20"
-    >
+    <div className="mx-auto max-w-5xl space-y-6">
+      <section className="flex flex-col gap-6 rounded-3xl bg-forest p-6 text-white sm:flex-row sm:items-center md:p-8">
+        <button
+          type="button"
+          onClick={() => setIsAvatarGeneratorOpen(true)}
+          aria-label="Cambiar avatar"
+          className="on-dark relative size-32 shrink-0 self-start rounded-3xl bg-white"
+        >
+          <span className="block size-full overflow-hidden rounded-3xl"><UserAvatar avatar={selectedAvatar} /></span>
+          <span className="absolute -right-2 -bottom-2 grid size-11 place-items-center rounded-full bg-sun text-forest-deep">
+            <Pencil className="size-5" aria-hidden="true" />
+          </span>
+        </button>
 
-      {/* Hero Header with Avatar */}
-      <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100 relative overflow-hidden flex flex-col items-center">
-        {/* Abstract Backgrounds */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl mix-blend-multiply pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-72 h-72 bg-blue-500/5 rounded-full blur-3xl mix-blend-multiply pointer-events-none"></div>
-
-        <h2 className="text-2xl font-black text-textMain relative z-10 mb-8 w-full text-center">
-          Configuración Principal
-        </h2>
-
-        {/* Avatar Interactive Element */}
-        <div className="relative group cursor-pointer z-10" onClick={() => setIsAvatarGeneratorOpen(true)}>
-          <div className="w-32 h-32 md:w-36 md:h-36 rounded-[2rem] overflow-hidden border-4 border-white shadow-xl rotate-3 group-hover:rotate-0 transition-transform duration-500 bg-gray-50 flex-shrink-0">
-            <UserAvatar avatar={selectedAvatar} />
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold tracking-tight break-words md:text-4xl">{user?.first_name} {user?.primer_apellido}</h1>
+          <p className="mt-1 text-white/80">@{user?.username}</p>
+          <div className="on-dark mt-4 flex flex-wrap gap-x-6 gap-y-1">
+            <button type="button" onClick={loadFollowers} className="min-h-11 rounded-lg underline-offset-4 hover:underline">
+              <strong className="text-xl">{user?.seguidores_count || 0}</strong> seguidores
+            </button>
+            <button type="button" onClick={loadFollowing} className="min-h-11 rounded-lg underline-offset-4 hover:underline">
+              <strong className="text-xl">{user?.siguiendo_count || 0}</strong> seguidos
+            </button>
           </div>
-          {/* Overlay and Pencil Icon on Hover */}
-          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="bg-white p-3 rounded-full shadow-lg transform -translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
-              <Pencil className="w-6 h-6 text-primary" strokeWidth={2.5} />
-            </div>
-          </div>
+        </div>
+      </section>
 
-          {/* Badge de Nivel */}
-          {user?.role === 'ALUMNO' && (
-            <motion.div
-              initial={{ scale: 0, rotate: -30 }}
-              animate={{ scale: 1, rotate: -6 }}
-              whileHover={{ scale: 1.1, rotate: 0 }}
-              className="absolute -bottom-2 -right-2 w-12 h-12 rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-white font-black text-lg z-20 shadow-xl"
-              style={{ backgroundColor: user.nivel_color || '#2D6A4F' }}
-            >
-              L{user.nivel || 1}
-            </motion.div>
+      {esAlumno && (
+        <section className="card p-6 md:p-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 className="text-2xl font-bold">Nivel {user.nivel || 1}: {user.nivel_nombre || 'Navegante'}</h2>
+            <p className="text-gray-600">
+              {(user.porcentaje_nivel || 0) < 100 && user.piezas_proximo_nivel
+                ? `Faltan ${faltan} piezas para el siguiente nivel`
+                : 'Llegaste al nivel máximo'}
+            </p>
+          </div>
+          <div className="mt-4">
+            <Progreso valor={user.porcentaje_nivel || 0} label="Avance al siguiente nivel" />
+          </div>
+          {!((user.porcentaje_nivel || 0) < 100 && user.piezas_proximo_nivel) && (
+            <button type="button" onClick={() => triggerConfettiFirecrackers()} className="btn btn-sun mt-4">
+              <PartyPopper className="size-5" aria-hidden="true" /> Celebrar
+            </button>
           )}
-        </div>
 
-        <div className="mt-5 text-center relative z-10">
-          <h1 className="text-2xl font-bold text-gray-900">
-            {user?.first_name} {user?.primer_apellido}
-          </h1>
-          <p className="text-sm font-semibold text-gray-500 mt-1">
-            @{user?.username}
-          </p>
-
-          <div className="flex items-center justify-center gap-6 mt-6">
-            <div
-              className="flex flex-col items-center cursor-pointer group"
-              onClick={loadFollowers}
-            >
-              <span className="text-2xl font-black text-gray-900 group-hover:text-primary transition-colors">
-                {user?.seguidores_count || 0}
-              </span>
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest group-hover:text-gray-600 transition-colors">Seguidores</span>
-            </div>
-            <div className="w-px h-8 bg-gray-200"></div>
-            <div
-              className="flex flex-col items-center cursor-pointer group"
-              onClick={loadFollowing}
-            >
-              <span className="text-2xl font-black text-gray-900 group-hover:text-primary transition-colors">
-                {user?.siguiendo_count || 0}
-              </span>
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest group-hover:text-gray-600 transition-colors">Seguidos</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Section */}
-      <div className="grid grid-cols-2 md:grid-cols-2 gap-6 relative z-10">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center group hover:border-green-300 transition-colors overflow-hidden relative">
-          <div className="absolute inset-0 bg-green-50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <span className="text-4xl font-black text-green-600 mb-2 drop-shadow-sm relative z-10 group-hover:scale-110 transition-transform">
-            {user?.total_piezas || 0}
-          </span>
-          <span className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest relative z-10">Piezas Recicladas</span>
-        </div>
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center group hover:border-blue-300 transition-colors overflow-hidden relative">
-          <div className="absolute inset-0 bg-blue-50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <span className="text-4xl font-black text-blue-600 mb-2 drop-shadow-sm relative z-10 group-hover:scale-110 transition-transform">
-            {user?.total_depositos || 0}
-          </span>
-          <span className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest relative z-10">Depósitos Realizados</span>
-        </div>
-
-        {/* Rachas */}
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center group hover:border-orange-300 transition-colors overflow-hidden relative">
-          <div className="absolute inset-0 bg-orange-50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <div className="relative z-10 flex items-center gap-2 mb-2">
-            <Flame className="w-8 h-8 text-orange-500 fill-orange-500 group-hover:scale-110 transition-transform" />
-            <span className="text-4xl font-black text-orange-600 drop-shadow-sm">
-              {user?.racha_actual || 0}
-            </span>
-          </div>
-          <span className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest relative z-10">Racha Actual (Semanas)</span>
-        </div>
-
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center group hover:border-yellow-300 transition-colors overflow-hidden relative">
-          <div className="absolute inset-0 bg-yellow-50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <span className="text-4xl font-black text-yellow-600 mb-2 drop-shadow-sm relative z-10 group-hover:scale-110 transition-transform">
-            {user?.max_racha || 0}
-          </span>
-          <span className="text-[10px] md:text-xs font-black text-gray-400 uppercase tracking-widest relative z-10">Mejor Racha</span>
-        </div>
-      </div>
-
-      {/* Barra de Progreso de Nivel (Solo Alumnos) */}
-      {user?.role === 'ALUMNO' && (
-        <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 relative z-10 overflow-hidden">
-          <div className="flex justify-between items-end mb-4">
-            <div>
-              <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest block mb-1">Rango Actual</span>
-              <h4 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-                <Trophy className="w-6 h-6" style={{ color: user.nivel_color }} />
-                {user.nivel_nombre || 'Navegante'}
-              </h4>
-            </div>
-            <div className="text-right">
-              <span className="text-sm font-black text-gray-900">{user.porcentaje_nivel || 0}%</span>
-              <span className="text-[10px] font-bold text-gray-400 uppercase block">Progreso</span>
-            </div>
-          </div>
-
-          <div className="w-full h-4 bg-gray-100 rounded-full overflow-hidden mb-4">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${user.porcentaje_nivel || 0}%` }}
-              transition={{ duration: 1.5, ease: "easeOut" }}
-              className="h-full rounded-full shadow-[0_0_10px_rgba(0,0,0,0.1)]"
-              style={{
-                backgroundColor: user.nivel_color || '#2D6A4F'
-              }}
-            />
-          </div>
-
-          <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider">
-            <span className="text-gray-400">Piezas: {user.total_piezas_historico || 0}</span>
-            {(user.porcentaje_nivel || 0) < 100 && user.piezas_proximo_nivel ? (
-              <span className="text-primary">Faltan {(user.piezas_proximo_nivel || 0) - (user.total_piezas_historico || 0)} para el siguiente nivel</span>
-            ) : (
-              <button
-                onClick={() => triggerConfettiFirecrackers()}
-                className="text-primary hover:scale-110 transition-transform flex items-center gap-1"
-              >
-                <PartyPopper className="w-3 h-3" />
-                ¡Nivel Máximo Alcanzado!
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Seccion Medallas / Vitrina de Trofeos */}
-      {user?.role === 'ALUMNO' && (
-        <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 relative z-10 overflow-hidden">
-          {/* Decorative background for the section */}
-          <div className="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 bg-yellow-400/5 rounded-full blur-3xl pointer-events-none"></div>
-
-          <h3 className="text-xl font-black text-gray-900 flex items-center gap-3 mb-8">
-            <div className="p-2.5 bg-yellow-400/10 text-yellow-600 rounded-2xl rotate-3">
-              <Award className="w-5 h-5" />
-            </div>
-            Vitrina de Trofeos
-          </h3>
-
-          {!misMedallas || misMedallas.length === 0 ? (
-            <div className="text-center py-12 px-6 bg-gray-50/50 rounded-3xl border border-gray-100 border-dashed relative z-10">
-              <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-                <Award className="w-8 h-8 text-gray-300" />
+          <dl className="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 border-t border-gray-200 pt-6 md:grid-cols-4">
+            {[
+              ['piezas recicladas', user.total_piezas ?? user.total_piezas_historico ?? 0],
+              ['depósitos', user.total_depositos || 0],
+              ['semanas de racha', user.racha_actual || 0],
+              ['semanas, tu mejor racha', user.max_racha || 0],
+            ].map(([texto, valor]) => (
+              <div key={texto} className="flex flex-col-reverse justify-end">
+                <dt className="text-gray-600">{texto}</dt>
+                <dd className="font-display text-4xl font-bold tracking-tight">{valor}</dd>
               </div>
-              <h4 className="text-lg font-bold text-gray-500 mb-1">Aún no hay medallas</h4>
-              <p className="text-sm text-gray-400 max-w-sm mx-auto">
-                Participa en las dinámicas de reciclaje para ganar medallas mensuales y destacar en la comunidad.
-              </p>
-            </div>
-          ) : (
-            <motion.div
-              variants={{
-                show: { transition: { staggerChildren: 0.1 } }
-              }}
-              initial="hidden"
-              animate="show"
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-6 relative z-10"
-            >
-              {misMedallas.map((m: MedallaObtenida) => {
-                const isGlobal = m.categoria?.toLowerCase().includes('global');
-                const isPet = m.categoria?.toLowerCase().includes('pet');
-                const isCarton = m.categoria?.toLowerCase().includes('cartón');
-                const isLatas = m.categoria?.toLowerCase().includes('latas');
-
-                let cardBg = "from-gray-50/50 to-white";
-                let pillBg = "bg-gray-50 text-gray-700";
-                let borderColor = "border-gray-100";
-
-                if (isGlobal) {
-                  cardBg = "from-indigo-50/50 to-white";
-                  pillBg = "bg-indigo-50 text-indigo-700";
-                  borderColor = "border-indigo-100";
-                } else if (isPet) {
-                  cardBg = "from-green-50/50 to-white";
-                  pillBg = "bg-green-50 text-green-700";
-                  borderColor = "border-green-100";
-                } else if (isCarton) {
-                  cardBg = "from-orange-50/50 to-white";
-                  pillBg = "bg-orange-50 text-orange-800";
-                  borderColor = "border-orange-100";
-                } else if (isLatas) {
-                  cardBg = "from-slate-50/50 to-white";
-                  pillBg = "bg-slate-50 text-slate-700";
-                  borderColor = "border-slate-100";
-                }
-
-                let iconGradient = "from-gray-400 to-gray-500";
-                let shadowColor = "shadow-gray-500/20";
-                if (m.medalla.posicion === 1) {
-                  iconGradient = "from-amber-400 to-yellow-500";
-                  shadowColor = "shadow-amber-500/40";
-                } else if (m.medalla.posicion === 2) {
-                  iconGradient = "from-slate-300 to-gray-400";
-                  shadowColor = "shadow-slate-500/30";
-                } else if (m.medalla.posicion === 3) {
-                  iconGradient = "from-orange-700 to-amber-700";
-                  shadowColor = "shadow-orange-800/30";
-                }
-
-                const formatMonth = (mesStr: string) => {
-                  if (!mesStr || !mesStr.includes('-')) return mesStr;
-                  const [year, month] = mesStr.split('-');
-                  const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-                  return `${months[parseInt(month) - 1]} ${year}`;
-                };
-
-                return (
-                  <motion.div
-                    key={m.id}
-                    variants={{
-                      hidden: { opacity: 0, scale: 0.8 },
-                      show: { opacity: 1, scale: 1 }
-                    }}
-                    whileHover={{
-                      scale: 1.05,
-                      rotate: -1,
-                      transition: { duration: 0.2 }
-                    }}
-                    onClick={() => triggerConfettiBurst()}
-                    className={`group relative flex flex-col items-center p-6 bg-gradient-to-b ${cardBg} rounded-[2rem] border ${borderColor} hover:border-primary/50 hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden`}
-                  >
-                    <div className={`w-16 h-16 bg-gradient-to-br ${iconGradient} rounded-2xl flex items-center justify-center text-white shadow-lg ${shadowColor} mb-4 transform group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300 border-2 border-white/50`}>
-                      <DynamicIcon name={m.medalla.icono_lucide} className="w-8 h-8 drop-shadow-md" />
-                    </div>
-                    
-                    <h4 className="font-black text-lg text-gray-900 leading-none mb-1">
-                      TOP {m.medalla.posicion}
-                    </h4>
-                    
-                    <div className="flex flex-col items-center gap-1 mt-1 w-full">
-                      <span className={`text-[10px] font-black uppercase tracking-wider ${pillBg} px-3 py-1 rounded-full border border-current/10 truncate max-w-full`}>
-                        {m.categoria?.replace('Material: ', '') || 'Global'}
-                      </span>
-                      <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400 mt-1">
-                        {formatMonth(m.mes_obtenida)}
-                      </p>
-                    </div>
-                  </motion.div>
-                )
-              })}
-            </motion.div>
-          )}
-        </div>
+            ))}
+          </dl>
+        </section>
       )}
 
-      {/* Public Profile Section */}
-      <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 relative z-10">
-        <h3 className="text-xl font-bold text-gray-900 flex items-center gap-3 mb-8">
-          <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-            <Share2 className="w-5 h-5" />
-          </div>
-          Información Social
-        </h3>
+      {esAlumno && (
+        <section className="card p-6 md:p-8">
+          <h2 className="text-2xl font-bold">Tus medallas</h2>
+          <Medallas
+            medallas={misMedallas}
+            onSelect={() => triggerConfettiBurst()}
+            vacio="Aún no tienes medallas. Se entregan cada mes a los tres primeros lugares del ranking."
+          />
+        </section>
+      )}
 
-        <div className="space-y-6">
-          <div className="space-y-2">
-            <label className="block text-xs font-black text-gray-500 uppercase tracking-widest pl-1">Sobre Ti</label>
+      <form
+        className="card p-6 md:p-8"
+        onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+      >
+        <h2 className="text-2xl font-bold">Lo que ven los demás</h2>
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <label htmlFor="perfil-bio" className="field-label">Sobre ti</label>
             <textarea
+              id="perfil-bio"
               value={form.biografia}
               onChange={e => setForm({ ...form, biografia: e.target.value })}
-              placeholder="Cuéntanos quién eres, qué te apasiona..."
-              className="w-full px-5 py-4 rounded-2xl border border-gray-200 text-sm outline-none transition-all focus:ring-4 focus:ring-primary/10 focus:border-primary bg-gray-50 hover:bg-white resize-none min-h-[120px]"
+              className="field min-h-28 resize-y"
             />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="block text-xs font-black text-gray-500 uppercase tracking-widest pl-1 flex items-center gap-2">
-                <Instagram className="w-4 h-4 text-pink-500" />
-                Instagram
-              </label>
-              <div className="relative flex items-center">
-                <span className="absolute left-5 text-gray-400 font-bold text-sm pointer-events-none">@</span>
-                <input
-                  type="text"
-                  value={form.instagram}
-                  onChange={e => setForm({ ...form, instagram: e.target.value.replace(/@/g, '') })}
-                  placeholder="usuario"
-                  className="w-full pl-10 pr-5 py-3.5 rounded-2xl border border-gray-200 text-sm outline-none transition-all focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 bg-gray-50 hover:bg-white"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-black text-gray-500 uppercase tracking-widest pl-1 flex items-center gap-2">
-                <Twitter className="w-4 h-4 text-sky-500" />
-                Twitter
-              </label>
-              <div className="relative flex items-center">
-                <span className="absolute left-5 text-gray-400 font-bold text-sm pointer-events-none">@</span>
-                <input
-                  type="text"
-                  value={form.twitter}
-                  onChange={e => setForm({ ...form, twitter: e.target.value.replace(/@/g, '') })}
-                  placeholder="usuario"
-                  className="w-full pl-10 pr-5 py-3.5 rounded-2xl border border-gray-200 text-sm outline-none transition-all focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 bg-gray-50 hover:bg-white"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 md:col-span-2">
-              <label className="block text-xs font-black text-gray-500 uppercase tracking-widest pl-1 flex items-center gap-2">
-                <Facebook className="w-4 h-4 text-indigo-600" />
-                Facebook URL
-              </label>
-              <input
-                type="url"
-                value={form.facebook}
-                onChange={e => setForm({ ...form, facebook: e.target.value })}
-                placeholder="https://facebook.com/usuario"
-                className="w-full px-5 py-3.5 rounded-2xl border border-gray-200 text-sm outline-none transition-all focus:ring-4 focus:ring-indigo-600/10 focus:border-indigo-600 bg-gray-50 hover:bg-white"
-              />
-            </div>
-          </div>
+          <Input
+            label="Instagram (tu usuario, sin @)"
+            autoCapitalize="none"
+            value={form.instagram}
+            onChange={e => setForm({ ...form, instagram: e.target.value.replace(/@/g, '') })}
+          />
+          <Input
+            label="Twitter (tu usuario, sin @)"
+            autoCapitalize="none"
+            value={form.twitter}
+            onChange={e => setForm({ ...form, twitter: e.target.value.replace(/@/g, '') })}
+          />
+          <Input
+            className="md:col-span-2"
+            label="Enlace de Facebook"
+            type="url"
+            placeholder="https://facebook.com/usuario"
+            value={form.facebook}
+            onChange={e => setForm({ ...form, facebook: e.target.value })}
+          />
         </div>
-      </div>
-
-      {/* Save Button */}
-      <div className="pt-4 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="w-full md:flex-1">
-          {msg.text && (
-            <div className={`flex items-center gap-3 p-4 rounded-2xl text-sm font-bold shadow-sm animate-in zoom-in duration-300 ${msg.type === 'success' ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-600 border border-red-100'}`}>
-              {msg.type === 'success' ? <CheckCircle className="w-5 h-5 flex-shrink-0" /> : <AlertCircle className="w-5 h-5 flex-shrink-0" />}
-              {msg.text}
-            </div>
-          )}
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button type="submit" disabled={saving} className="btn btn-primary">
+            {saving ? "Guardando…" : "Guardar perfil"}
+          </button>
+          {msg.text && <Alerta tipo={msg.type === 'success' ? 'exito' : 'error'}>{msg.text}</Alerta>}
         </div>
+      </form>
 
-        <button
-          onClick={handleSubmit}
-          disabled={saving}
-          className="w-full md:w-auto px-10 py-4 rounded-2xl bg-primary hover:bg-green-600 text-white font-black text-sm md:text-base transition-all shadow-xl shadow-primary/30 hover:shadow-primary/50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
-        >
-          {saving ? (
-            <>
-              <div className="w-5 h-5 border-[3px] border-white/30 border-t-white rounded-full animate-spin" />
-              Guardando Cambios...
-            </>
-          ) : (
-            <>
-              <Save className="w-5 h-5" />
-              Guardar Mi Perfil
-            </>
-          )}
-        </button>
-      </div>
-
-
-      {/* MODAL DE SEGUIDORES */}
       {showFollowers && (
-        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100] flex justify-center items-center p-4 animate-in fade-in duration-300">
-          <div className="bg-white rounded-[2rem] w-full max-w-md shadow-2xl relative animate-in zoom-in-95 duration-300 overflow-hidden flex flex-col max-h-[80vh]">
-            <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white z-10">
-              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-primary" />
-                Seguidores
-              </h3>
-              <button onClick={() => setShowFollowers(false)} className="p-2 text-gray-400 hover:bg-gray-100 rounded-full transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="overflow-y-auto p-4 flex-1">
-              {followersList.length === 0 ? (
-                <div className="text-center py-10">
-                  <p className="text-gray-500 font-medium">Aún no tienes seguidores.</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {followersList.map((u) => (
-                    <div key={u.username} className="flex items-center justify-between p-3 rounded-2xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100">
-                      <Link to={`/dashboard/perfil/${u.username}`} className="flex items-center gap-3 group flex-1" onClick={() => setShowFollowers(false)}>
-                        <div className="w-12 h-12 rounded-full overflow-hidden border border-gray-200 group-hover:border-primary transition-colors flex-shrink-0">
-                          <UserAvatar avatar={u.avatar} />
-                        </div>
-                        <div>
-                          <p className="font-bold text-sm text-gray-900 group-hover:text-primary transition-colors leading-tight">
-                            {u.first_name || u.username} {u.primer_apellido || ""}
-                          </p>
-                          <p className="text-xs text-gray-500">@{u.username}</p>
-                        </div>
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <Modal onClose={() => setShowFollowers(false)} title="Seguidores" ancho={26} pie={null}>
+          {followersList.length === 0 ? (
+            <p className="py-6 text-center text-gray-600">Todavía nadie te sigue.</p>
+          ) : (
+            <ul className="-mx-2">
+              {followersList.map((u) => (
+                <li key={u.username} className="flex items-center gap-2">
+                  <Persona
+                    avatar={u.avatar}
+                    nombre={`${u.first_name || u.username} ${u.primer_apellido || ""}`}
+                    detalle={`@${u.username}`}
+                    to={`/dashboard/perfil/${u.username}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
       )}
 
-      {/* MODAL DE SIGUIENDO */}
       {showFollowing && (
-        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100] flex justify-center items-center p-4 animate-in fade-in duration-300">
-          <div className="bg-white rounded-[2rem] w-full max-w-md shadow-2xl relative animate-in zoom-in-95 duration-300 overflow-hidden flex flex-col max-h-[80vh]">
-            <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white z-10">
-              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-secondary" />
-                Siguiendo
-              </h3>
-              <button onClick={() => setShowFollowing(false)} className="p-2 text-gray-400 hover:bg-gray-100 rounded-full transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="overflow-y-auto p-4 flex-1">
-              {followingList.length === 0 ? (
-                <div className="text-center py-10">
-                  <p className="text-gray-500 font-medium">No sigues a nadie aún.</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {followingList.map((u) => (
-                    <div key={u.username} className="flex items-center justify-between p-3 rounded-2xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100">
-                      <Link to={`/dashboard/perfil/${u.username}`} className="flex items-center gap-3 group flex-1" onClick={() => setShowFollowing(false)}>
-                        <div className="w-12 h-12 rounded-full overflow-hidden border border-gray-200 group-hover:border-primary transition-colors flex-shrink-0">
-                          <UserAvatar avatar={u.avatar} />
-                        </div>
-                        <div>
-                          <p className="font-bold text-sm text-gray-900 group-hover:text-primary transition-colors leading-tight">
-                            {u.first_name || u.username} {u.primer_apellido || ""}
-                          </p>
-                          <p className="text-xs text-gray-500">@{u.username}</p>
-                        </div>
-                      </Link>
-                      <button
-                        onClick={() => handleUnfollow(u.username)}
-                        className="px-4 py-2 bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 font-bold text-xs rounded-xl transition-colors border border-transparent hover:border-red-100"
-                      >
-                        Dejar de seguir
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <Modal onClose={() => setShowFollowing(false)} title="Seguidos" ancho={26} pie={null}>
+          {followingList.length === 0 ? (
+            <p className="py-6 text-center text-gray-600">Todavía no sigues a nadie.</p>
+          ) : (
+            <ul className="-mx-2">
+              {followingList.map((u) => (
+                <li key={u.username} className="flex items-center gap-2">
+                  <Persona
+                    avatar={u.avatar}
+                    nombre={`${u.first_name || u.username} ${u.primer_apellido || ""}`}
+                    detalle={`@${u.username}`}
+                    to={`/dashboard/perfil/${u.username}`}
+                  />
+                  <button type="button" onClick={() => handleUnfollow(u.username)} className="btn btn-outline shrink-0">
+                    Dejar de seguir
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
       )}
 
       {isAvatarGeneratorOpen && (
@@ -634,6 +324,6 @@ export default function MiPerfil() {
       )}
 
 
-    </motion.div>
+    </div>
   );
 }
